@@ -151,7 +151,7 @@
       "fudra": {
         "c": "OP1",
         "n": "OPERADOR 1RA CLASE",
-        "cur": ""
+        "cur": "CDT · Conducción Táctica; ROP · Radio Operador; NAV · Navegación de combate (cartografía)"
       },
       "desc": "Operador calificado. Demuestra competencia, iniciativa y confiabilidad en combate.",
       "asist": 6,
@@ -169,7 +169,7 @@
       "fudra": {
         "c": "OP2",
         "n": "OPERADOR 2DA CLASE",
-        "cur": ""
+        "cur": "CBC · Curso Básico de Combate; PCF · Pista Comandos FUDRA; PAC · Primeros Auxilios de Combate; CMB · Comunicaciones Básicas"
       },
       "desc": "Operador en desarrollo. Cumple misiones asignadas con disciplina y eficacia.",
       "asist": 2,
