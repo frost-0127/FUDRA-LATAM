@@ -1285,7 +1285,7 @@ function discordImportModal(){
     );
   };
   file.addEventListener('change',()=>{
-    parsed=null;status.textContent='Leyendo archivo…';
+    parsed=null;if(importBtn)importBtn.disabled=true;status.textContent='Leyendo archivo…';
     const f=file.files&&file.files[0];if(!f){status.textContent='';return}
     if(f.size>5*1024*1024){status.textContent='El archivo supera 5 MB.';preview.replaceChildren();return}
     const reader=new FileReader();
@@ -1306,18 +1306,18 @@ function discordImportModal(){
           seen.add(id);records.push({discordId:id,discordUsername:username,nick,roles});
         }
         if(!records.length)throw new Error('No se encontraron miembros válidos con id y nombre.');
-        parsed=records;
+        parsed=records;if(importBtn)importBtn.disabled=false;
         const updates=records.filter(x=>S.miembros.some(m=>String(m.discordId||'')===x.discordId)).length;
         status.textContent='Archivo listo: '+f.name;
         renderPreview(records.length,invalid,duplicates,updates);
-      }catch(e){parsed=null;status.textContent=e.message||'No se pudo leer el JSON.';preview.replaceChildren()}
+      }catch(e){parsed=null;if(importBtn)importBtn.disabled=true;status.textContent=e.message||'No se pudo leer el JSON.';preview.replaceChildren()}
     };
-    reader.onerror=()=>{parsed=null;status.textContent='No se pudo leer el archivo.'};
+    reader.onerror=()=>{parsed=null;if(importBtn)importBtn.disabled=true;status.textContent='No se pudo leer el archivo.'};
     reader.readAsText(f);
   });
   modal('Importar personal desde Discord',body,close=>[
     h('button',{class:'btn ghost',onclick:close},'Cancelar'),
-    h('button',{class:'btn primary',disabled:!parsed,onclick:()=>{
+    h('button',{class:'btn primary',disabled:true,onclick:()=>{
       if(!parsed)return;
       const ranks=S.rangos||[],courses=S.cursos||[],units=S.unidades||[];
       let added=0,updated=0;
