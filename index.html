@@ -1264,6 +1264,95 @@ function editDocs(reset){
    });
 }
 
+
+/* ---------- importación masiva desde Discord ---------- */
+function discordImportModal(){
+  if(!admin){toast('Solo un administrador puede importar integrantes.');return}
+  let parsed=null,preview=h('div',{class:'empty'},'Selecciona el JSON exportado por tu bot de Discord.');
+  const file=h('input',{type:'file',accept:'.json,application/json'});
+  const status=h('p',{class:'hint'},'Formato esperado: { "members": [{ "id", "username", "displayName", "roles": [] }] }');
+  const body=h('div',{class:'fld'},
+    h('label',null,'Archivo JSON de Discord'),file,status,preview,
+    h('p',{class:'hint'},'Se reconocerán rangos por su código (CR, MY, CT, TE, SGM, SG1, SG2, CB1, CB2, ESP, OP1, OP2, ASP), cursos por código y estados Activo/Reserva. Los roles no reconocidos se conservarán en el expediente.'));
+  const renderPreview=(good,invalid,duplicates,updates)=>{
+    preview.replaceChildren(
+      h('div',{class:'chips'},
+        h('span',{class:'chip'},good+' registros válidos'),
+        h('span',{class:'chip'},updates+' existentes para actualizar'),
+        h('span',{class:'chip'},duplicates+' duplicados en archivo'),
+        h('span',{class:'chip'},invalid+' inválidos')),
+      h('p',{class:'hint'},'No se guardará nada hasta pulsar «Importar registros».')
+    );
+  };
+  file.addEventListener('change',()=>{
+    parsed=null;status.textContent='Leyendo archivo…';
+    const f=file.files&&file.files[0];if(!f){status.textContent='';return}
+    if(f.size>5*1024*1024){status.textContent='El archivo supera 5 MB.';preview.replaceChildren();return}
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try{
+        const raw=JSON.parse(String(reader.result||''));
+        const arr=Array.isArray(raw)?raw:(raw&&Array.isArray(raw.members)?raw.members:null);
+        if(!arr)throw new Error('El JSON debe ser una lista de miembros o contener la propiedad "members".');
+        const seen=new Set(),records=[];let invalid=0,duplicates=0;
+        for(const x of arr){
+          if(!x||typeof x!=='object')continue;
+          const id=String(x.id||x.discordId||x.userId||'').trim();
+          const username=String(x.username||x.user||'').trim();
+          const nick=String(x.displayName||x.nickname||x.globalName||username).trim();
+          const roles=Array.isArray(x.roles)?x.roles.map(v=>typeof v==='string'?v:String(v&&v.name||'')).filter(Boolean):[];
+          if(!id||!nick){invalid++;continue}
+          if(seen.has(id)){duplicates++;continue}
+          seen.add(id);records.push({discordId:id,discordUsername:username,nick,roles});
+        }
+        if(!records.length)throw new Error('No se encontraron miembros válidos con id y nombre.');
+        parsed=records;
+        const updates=records.filter(x=>S.miembros.some(m=>String(m.discordId||'')===x.discordId)).length;
+        status.textContent='Archivo listo: '+f.name;
+        renderPreview(records.length,invalid,duplicates,updates);
+      }catch(e){parsed=null;status.textContent=e.message||'No se pudo leer el JSON.';preview.replaceChildren()}
+    };
+    reader.onerror=()=>{parsed=null;status.textContent='No se pudo leer el archivo.'};
+    reader.readAsText(f);
+  });
+  modal('Importar personal desde Discord',body,close=>[
+    h('button',{class:'btn ghost',onclick:close},'Cancelar'),
+    h('button',{class:'btn primary',disabled:!parsed,onclick:()=>{
+      if(!parsed)return;
+      const ranks=S.rangos||[],courses=S.cursos||[],units=S.unidades||[];
+      let added=0,updated=0;
+      const countryNames=['MEXICO','MÉXICO','ARGENTINA','CHILE','COLOMBIA','PERU','PERÚ','BOLIVIA','ECUADOR','URUGUAY','PARAGUAY','VENEZUELA','GUATEMALA','HONDURAS','EL SALVADOR','NICARAGUA','COSTA RICA','PANAMA','PANAMÁ','REPUBLICA DOMINICANA','REPÚBLICA DOMINICANA'];
+      const imported=parsed.map(x=>{
+        const all=x.roles.join(' | ').toUpperCase();
+        const rank=ranks.find(r=>new RegExp('(?:^|[^A-Z0-9])'+String(r.fudra.c)+'(?:[^A-Z0-9]|$)').test(all));
+        const esp={};
+        courses.forEach(c=>{
+          const code=String(c.codigo||'').toUpperCase();
+          if(code&&new RegExp('(?:^|[^A-Z0-9])'+code+'(?:[^A-Z0-9]|$)').test(all))esp[c.nombre]='';
+        });
+        const country=countryNames.find(n=>all.includes(n));
+        const unit=units.find(u=>all.includes(String(u.nombre).toUpperCase()));
+        const reserva=/(^|[^A-Z])RESERVA([^A-Z]|$)/.test(all);
+        const old=S.miembros.find(m=>String(m.discordId||'')===x.discordId);
+        return {...(old||{}),id:old?old.id:uid('u'),discordId:x.discordId,discordUsername:x.discordUsername||(old&&old.discordUsername)||'',nick:x.nick,
+          estado:reserva?'Reserva':(old&&old.estado==='Reserva'?'Activo':((old&&old.estado)||'Activo')),
+          ingreso:old?old.ingreso:null,rango:rank?ranks.indexOf(rank):(old?old.rango:ranks.length-1),
+          pais:country?country:((old&&old.pais)||''),unidadId:unit?unit.id:((old&&old.unidadId)||''),
+          misionesBase:old?(old.misionesBase||0):0,diasBase:old?(old.diasBase||0):0,
+          esp:{...((old&&old.esp)||{}),...esp},discordRoles:x.roles
+        };
+      });
+      mutate(()=>{
+        imported.forEach(rec=>{
+          const ix=S.miembros.findIndex(m=>String(m.discordId||'')===rec.discordId);
+          if(ix>=0){S.miembros[ix]=rec;updated++}else{S.miembros.push(rec);added++}
+        });
+      },'Importación preparada: '+added+' nuevos y '+updated+' actualizados. Pulsa Publicar cambios para guardar en Firebase.');
+      close();
+    }},'Importar registros')
+  ],'wide');
+}
+
 /* ---------- shell ---------- */
 const VIEWS={inicio:['Inicio',viewHome],personal:['Personal',viewRoster],unidades:['Unidades',viewUnidades],grados:['Grados',viewGrados],cursos:['Cursos',viewCursos],misiones:['Misiones',viewMisiones],docs:['Documentos',viewDocs]};
 function route(){const k=(location.hash||'').replace('#','');return VIEWS[k]?k:'inicio'}
@@ -1274,6 +1363,7 @@ function render(){
     admin?h('div',{class:'adminbar'},h('div',{class:'wrap'},h('strong',null,'Modo administrador'),
       h('span',{class:'pend'},dirty?dirty+' cambio'+(dirty>1?'s':'')+' sin publicar':'Sin cambios pendientes'),
       h('button',{class:'btn small',onclick:editSettings},'Ajustes'),h('button',{class:'btn small',onclick:backup},'Descargar datos'),
+      h('button',{class:'btn small',onclick:discordImportModal},'Importar Discord'),
       dirty?h('button',{class:'btn small',onclick:discard},'Descartar'):null,
       h('button',{class:'btn small hl',disabled:(dirty||(FB_ON&&fbEmpty))?null:true,onclick:publish},FB_ON?((fbEmpty&&!dirty)?'Subir datos iniciales':'Publicar cambios'):artifact?'Publicar cambios':'Descargar data.json'))):null,
     h('div',{class:'wrap'},
