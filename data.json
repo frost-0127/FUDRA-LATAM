@@ -17,6 +17,12 @@
       "escalaMerito": {
         "descripcion": "Puntos mínimos de mérito formativo para alcanzar cada grado. Cada curso avanzado o avanzado de combate aprobado otorga 1 punto, salvo que el administrador cambie su valor en el catálogo.",
         "puntosPorCursoAvanzado": 1
+      },
+      "progresion": {
+        "criterio": "Permanencia y misiones oficiales acumuladas desde la fecha de ingreso del integrante a FUDRA; no se reinician al ascender.",
+        "diasYMisionesAcumulados": true,
+        "referenciaSemanal": "3 jornadas de formación y 2 jornadas de misiones oficiales por semana.",
+        "nota": "Los requisitos son mínimos acumulados por grado destino y deben cumplirse junto con cursos obligatorios, mérito y evaluaciones configuradas."
       }
     }
   },
@@ -28,8 +34,8 @@
         "cur": ""
       },
       "desc": "Oficial de alto mando. Lidera grandes unidades y define la estrategia de la misión.",
-      "asist": 0,
-      "dias": 0,
+      "asist": 110,
+      "dias": 480,
       "merito": false,
       "meritoReq": 18
     },
@@ -40,8 +46,8 @@
         "cur": ""
       },
       "desc": "Oficial superior. Planifica y supervisa operaciones a nivel táctico y operacional.",
-      "asist": 0,
-      "dias": 0,
+      "asist": 96,
+      "dias": 420,
       "merito": false,
       "meritoReq": 15
     },
@@ -52,8 +58,8 @@
         "cur": ""
       },
       "desc": "Oficial de compañía. Responsable de la misión, sus recursos y su personal.",
-      "asist": 0,
-      "dias": 0,
+      "asist": 84,
+      "dias": 360,
       "merito": false,
       "meritoReq": 12
     },
@@ -64,8 +70,8 @@
         "cur": ""
       },
       "desc": "Oficial subalterno. Lidera pelotones y ejecuta planes tácticos bajo la misión del comandante.",
-      "asist": 0,
-      "dias": 0,
+      "asist": 72,
+      "dias": 300,
       "merito": false,
       "meritoReq": 10
     },
@@ -76,8 +82,8 @@
         "cur": ""
       },
       "desc": "Consejero y guía. Enlace entre el mando y la tropa. Custodio de la disciplina y tradiciones.",
-      "asist": 0,
-      "dias": 0,
+      "asist": 60,
+      "dias": 240,
       "merito": false,
       "meritoReq": 8
     },
@@ -88,8 +94,8 @@
         "cur": ""
       },
       "desc": "Líder de sección. Dirige al personal en operaciones complejas y decisivas.",
-      "asist": 0,
-      "dias": 0,
+      "asist": 48,
+      "dias": 195,
       "merito": false,
       "meritoReq": 6
     },
@@ -100,8 +106,8 @@
         "cur": ""
       },
       "desc": "Líder de escuadra. Planifica, ejecuta y evalúa operaciones tácticas.",
-      "asist": 0,
-      "dias": 0,
+      "asist": 38,
+      "dias": 150,
       "merito": false,
       "meritoReq": 5
     },
@@ -112,8 +118,8 @@
         "cur": ""
       },
       "desc": "Líder experimentado. Responsable del desempeño, entrenamiento y bienestar de su equipo.",
-      "asist": 0,
-      "dias": 0,
+      "asist": 28,
+      "dias": 105,
       "merito": false,
       "meritoReq": 4
     },
@@ -124,8 +130,8 @@
         "cur": ""
       },
       "desc": "Líder de equipo. Supervisa y cuida a su personal en el cumplimiento de la misión.",
-      "asist": 0,
-      "dias": 0,
+      "asist": 20,
+      "dias": 75,
       "merito": false,
       "meritoReq": 3
     },
@@ -136,8 +142,8 @@
         "cur": ""
       },
       "desc": "Experto en su especialidad. Aporta capacidades críticas a la misión y al equipo.",
-      "asist": 0,
-      "dias": 0,
+      "asist": 12,
+      "dias": 45,
       "merito": false,
       "meritoReq": 2
     },
@@ -148,8 +154,8 @@
         "cur": ""
       },
       "desc": "Operador calificado. Demuestra competencia, iniciativa y confiabilidad en combate.",
-      "asist": 0,
-      "dias": 0,
+      "asist": 6,
+      "dias": 21,
       "merito": false,
       "cursosReq": [
         "CDT",
@@ -166,8 +172,8 @@
         "cur": ""
       },
       "desc": "Operador en desarrollo. Cumple misiones asignadas con disciplina y eficacia.",
-      "asist": 0,
-      "dias": 0,
+      "asist": 2,
+      "dias": 7,
       "merito": false,
       "cursosReq": [
         "CBC",
