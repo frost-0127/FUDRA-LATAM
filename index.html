@@ -977,6 +977,7 @@ const editBtn=(fn,t)=>admin?h('button',{class:'btn small edit',onclick:e=>{e.sto
 
 function viewHome(){
   const s=S.settings;
+  const discord=s.discord||'https://discord.gg/znUgARzKRZ';
   const pm=past(), prox=future()[0], ult=pm[0], m0=prox||ult;
   const avg=pm.length?(pm.reduce((n,x)=>n+x.asistentes.length,0)/pm.length):0;
   const dFund=s.fundacion?dbetween(pd(s.fundacion),TODAY):0;
@@ -997,7 +998,7 @@ function viewHome(){
         h('img',{class:'redstamp',src:s.logo,alt:'Escudo '+s.siglas,width:150,height:150}),
         h('div',{class:'hsig'},s.siglas),h('h1',null,s.nombre),h('p',{class:'hsub'},s.juego+' · Unidad de simulación militar')),
       h('article',{class:'sheet kraft hs2'},h('h2',null,'Archivo '+s.siglas),h('p',null,s.lema),
-        h('div',{class:'acts'},h('a',{class:'btn primary',href:'#personal'},'Personal'),h('a',{class:'btn',href:'#misiones'},'Misiones'),safeUrl(s.discord)?h('a',{class:'btn',href:s.discord,target:'_blank',rel:'noopener'},'Discord'):null),
+        h('div',{class:'acts'},h('a',{class:'btn primary',href:'#personal'},'Personal'),h('a',{class:'btn',href:'#misiones'},'Misiones'),safeUrl(discord)?h('a',{class:'btn',href:discord,target:'_blank',rel:'noopener'},'Discord'):null),
         h('span',{class:'tsecret low'},'Alto secreto'))),
     h('section',{class:'slips'},[[dFund,'Días de la unidad'],[activos().length,'Personal activo'],[pm.length,'Misiones realizadas'],[S.cursos.length,'Cursos de formación']].map(([n,l])=>h('div',{class:'slip'},h('b',null,n),h('span',null,l)))),
     h('section',null,h('div',{class:'lbl'},h('b',null,prox?'Próxima misión':'Última misión'),h('span',null,'Operaciones')),
@@ -1008,7 +1009,7 @@ function viewHome(){
       h('div',null,h('div',{class:'lbl'},h('b',null,'Ingreso'),h('span',null,'Reclutamiento')),
         h('div',{class:'sheet kraft join'},h('span',{class:'stamp'},'Reclutamiento'),h('h3',null,'Cómo ingresar'),h('p',null,s.ingreso),
           h('div',{class:'ladder','aria-label':'Primeros grados'},escala.map(r=>h('div',{class:'step'},h('span',{class:'badge sm'},r.fudra.c),h('small',null,r.asist+' misiones',h('br'),r.dias+' días')))),
-          h('div',{class:'acts'},safeUrl(s.discord)?h('a',{class:'btn navy',href:s.discord,target:'_blank',rel:'noopener'},'Abrir Discord'):null,h('a',{class:'btn ghost',href:'#grados'},'Ver todos los grados')))))
+          h('div',{class:'acts'},safeUrl(discord)?h('a',{class:'btn navy',href:discord,target:'_blank',rel:'noopener'},'Abrir Discord'):null,h('a',{class:'btn ghost',href:'#grados'},'Ver todos los grados')))))
   ];
 }
 
