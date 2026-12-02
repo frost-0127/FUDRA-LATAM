@@ -1268,7 +1268,7 @@ function editDocs(reset){
 /* ---------- importación masiva desde Discord ---------- */
 function discordImportModal(){
   if(!admin){toast('Solo un administrador puede importar integrantes.');return}
-  let parsed=null,preview=h('div',{class:'empty'},'Selecciona el JSON exportado por tu bot de Discord.');
+  let parsed=null,importBtn=null,preview=h('div',{class:'empty'},'Selecciona el JSON exportado por tu bot de Discord.');
   const file=h('input',{type:'file',accept:'.json,application/json'});
   const status=h('p',{class:'hint'},'Formato esperado: { "members": [{ "id", "username", "displayName", "roles": [] }] }');
   const body=h('div',{class:'fld'},
