@@ -824,19 +824,21 @@ function editNews(a){
    nuevo?null:()=>mutate(()=>{S.anuncios=S.anuncios.filter(x=>x!==a)},'Anuncio eliminado (falta publicar)'));
 }
 function editCourse(c){
-  const nuevo=!c; const cur=c||{num:'',codigo:'',nombre:'',categoria:'Básico I-R',desc:'',unidades:[],obligatorio:false};
+  const nuevo=!c; const cur=c||{num:'',codigo:'',nombre:'',categoria:'Básico I-R',desc:'',unidades:[],obligatorio:false,merito:0};
   const cats=[['Básico I-R','Cursos básicos I-R'],['Intermedio','Cursos intermedios'],['Avanzado','Cursos avanzados'],['Avanzado de combate','Curso avanzado de combate'],['Especializado','Cursos especializados']];
+  const defaultMerit=["Avanzado","Avanzado de combate"].includes(cur.categoria)?1:0;
   editor(nuevo?'Nuevo curso':'Editar curso',f=>[
     h('div',{class:'two'},f.text('codigo','Código',cur.codigo||''),f.text('nombre','Nombre del curso',cur.nombre)),
     f.sel('categoria','Categoría',cats.map(x=>[x[0],x[1]]),cur.categoria||'Avanzado'),
     f.area('desc','Descripción',cur.desc||''),
     f.chk('obligatorio','Curso obligatorio de formación',!!cur.obligatorio),
+    f.num('merito','Puntos de mérito que otorga al aprobarse',cur.merito??defaultMerit),
     f.text('unidades','Funciones que habilita (separadas por coma)',(cur.unidades||[]).join(', '))
   ],
    v=>{if(!v.nombre||!v.codigo){toast('Indica el código y el nombre del curso.');return false}
      const order={'Básico I-R':1,'Intermedio':2,'Avanzado':3,'Avanzado de combate':4,'Especializado':5};
      const idx=S.cursos.filter(x=>x!==c&&x.categoria===v.categoria).length+1;
-     const rec={...cur,num:String(order[v.categoria])+'.'+idx,codigo:v.codigo.trim().toUpperCase(),nombre:v.nombre.trim(),categoria:v.categoria,desc:v.desc,obligatorio:v.obligatorio,unidades:v.unidades.split(',').map(s=>s.trim()).filter(Boolean)};
+     const rec={...cur,num:String(order[v.categoria])+'.'+idx,codigo:v.codigo.trim().toUpperCase(),nombre:v.nombre.trim(),categoria:v.categoria,desc:v.desc,obligatorio:v.obligatorio,merito:v.merito,unidades:v.unidades.split(',').map(s=>s.trim()).filter(Boolean)};
      mutate(()=>{if(nuevo)S.cursos.push(rec);else Object.assign(c,rec);S.cursos.sort((a,b)=>parseFloat(a.num)-parseFloat(b.num))},'Curso guardado (falta publicar)')},
    nuevo?null:()=>mutate(()=>{S.cursos=S.cursos.filter(x=>x!==c)},'Curso eliminado (falta publicar)'));
 }
@@ -844,10 +846,10 @@ function editRank(r){
   editor('Grado FUDRA · '+tcase(r.fudra.n),f=>[
     f.text('codigo','Código',r.fudra.c),f.text('nombre','Nombre del grado',r.fudra.n),f.area('desc','Descripción',r.desc||''),
     h('div',{class:'two'},f.num('asist','Asistencia oficial mínima',r.asist),f.num('dias','Días de permanencia mínimos',r.dias)),
-    f.chk('merito','Requiere mérito adicional',r.merito),
+    f.num('meritoReq','Puntos de mérito mínimos para ascender',r.meritoReq||0),
     f.multi('cursosReq','Cursos obligatorios para alcanzar este grado',S.cursos.map(c=>[c.codigo,c.codigo+' · '+c.nombre]),r.cursosReq||[]),
     f.area('checks','Evaluaciones a tickear (una por línea; déjalo vacío si no aplica)',(r.checks||[]).join('\\n'))
-  ],v=>{mutate(()=>{r.fudra.c=v.codigo.trim().toUpperCase();r.fudra.n=v.nombre.trim().toUpperCase();r.desc=v.desc;r.asist=+v.asist;r.dias=+v.dias;r.merito=v.merito;r.cursosReq=v.cursosReq||[];r.checks=v.checks.split('\\n').map(x=>x.trim()).filter(Boolean);if(!r.checks.length)delete r.checks},'Grado actualizado (falta publicar)')});
+  ],v=>{mutate(()=>{r.fudra.c=v.codigo.trim().toUpperCase();r.fudra.n=v.nombre.trim().toUpperCase();r.desc=v.desc;r.asist=+v.asist;r.dias=+v.dias;r.meritoReq=v.meritoReq;r.cursosReq=v.cursosReq||[];r.checks=v.checks.split('\\n').map(x=>x.trim()).filter(Boolean);if(!r.checks.length)delete r.checks},'Grado actualizado (falta publicar)')});
 }
 function editSettings(){
   const s=S.settings;
@@ -923,7 +925,8 @@ function viewRoster(){
   return [secHead('Personal',activos().length+' activos · '+S.miembros.length+' en el registro',addBtn('Integrante',()=>editMember())),
     h('div',{class:'dosgrid'},plist,m?fileSheet(m):h('div',{class:'sheet empty'},S.miembros.length?'Selecciona un perfil.':'Aún no hay integrantes registrados. Un administrador puede agregarlos desde el modo administrador.'))];
 }
-function promoDue(m,nx){const done=m.esp||{};const courses=(nx&&nx.cursosReq||[]).every(code=>{const c=S.cursos.find(x=>x.codigo===code);return !!(c&&done[c.nombre]!==undefined)});const checks=!(nx&&nx.checks&&nx.checks.length)||nx.checks.every(c=>(m.checks||{})[c]);return !!(nx&&courses&&checks&&dias(m)>=(nx.dias||0)&&misiones(m)>=(nx.asist||0))}
+function meritPoints(m){return S.cursos.reduce((sum,c)=>sum+(m.esp&&m.esp[c.nombre]!==undefined?(+c.merito||0):0),0)}
+function promoDue(m,nx){const done=m.esp||{};const courses=(nx&&nx.cursosReq||[]).every(code=>{const c=S.cursos.find(x=>x.codigo===code);return !!(c&&done[c.nombre]!==undefined)});const checks=!(nx&&nx.checks&&nx.checks.length)||nx.checks.every(c=>(m.checks||{})[c]);return !!(nx&&courses&&checks&&meritPoints(m)>=(nx.meritoReq||0)&&dias(m)>=(nx.dias||0)&&misiones(m)>=(nx.asist||0))}
 function promote(m){mutate(()=>{m.rango-=1},m.nick+' ascendido (falta publicar)')}
 function toggleCheck(m,nx,c,v){mutate(()=>{m.checks=m.checks||{};if(v)m.checks[c]=true;else delete m.checks[c]},null);
   if(promoDue(m,nx))promote(m)}
@@ -933,7 +936,7 @@ function fileSheet(m){
   const row=(l,v)=>h('tr',null,h('th',null,l),h('td',null,v));
   const bar=(l,v,t)=>h('div',{class:'pr'},h('div',null,h('span',null,l),h('span',null,v+' / '+t)),h('div',{class:'pbar'},h('i',{style:'width:'+Math.min(100,v/Math.max(1,t)*100)+'%'})));
   const ms=past().filter(x=>x.asistentes.includes(m.id)).slice(0,5);
-  const esp=Object.entries(m.esp||{}); const reqCourses=(nx&&nx.cursosReq||[]).map(code=>S.cursos.find(c=>c.codigo===code)).filter(Boolean); const advancedDone=S.cursos.filter(c=>['Avanzado','Avanzado de combate'].includes(c.categoria)&&m.esp&&m.esp[c.nombre]!==undefined).length; const specialDone=S.cursos.filter(c=>c.categoria==='Especializado'&&m.esp&&m.esp[c.nombre]!==undefined);
+  const esp=Object.entries(m.esp||{}); const reqCourses=(nx&&nx.cursosReq||[]).map(code=>S.cursos.find(c=>c.codigo===code)).filter(Boolean); const advancedDone=S.cursos.filter(c=>['Avanzado','Avanzado de combate'].includes(c.categoria)&&m.esp&&m.esp[c.nombre]!==undefined).length; const merit=meritPoints(m); const specialDone=S.cursos.filter(c=>c.categoria==='Especializado'&&m.esp&&m.esp[c.nombre]!==undefined);
   return h('article',{class:'sheet file'},
     h('div',{class:'fh'},h('img',{src:S.settings.logo,alt:'',width:44,height:44}),h('div',null,h('b',null,S.settings.siglas+' · Archivo de personal'),h('small',null,S.settings.nombre))),
     h('div',{class:'fbody'},
@@ -945,29 +948,29 @@ function fileSheet(m){
         admin?h('div',{class:'pbtns'},h('button',{class:'btn small',onclick:()=>pickPhoto(m)},m.foto?'Cambiar foto':'Subir foto'),m.foto?h('button',{class:'btn small',onclick:()=>mutate(()=>{delete m.foto},'Foto quitada (falta publicar)')},'Quitar foto'):null):null),
       h('table',{class:'dt'},h('tbody',null,row('Nick',m.nick),row('Grado',ri.name),row('Fecha de ingreso',fmt(m.ingreso,true)),row('País',m.pais||'—'),row('Permanencia',(di||0)+' días'),row('Misiones oficiales',mis)))),
     esp.length?h('div',{class:'fsec'},h('h5',null,'Formación aprobada · '+esp.length+' cursos'),h('div',{class:'tags'},esp.map(([e,d])=>h('span',null,e+(d?' · '+fmt(d):''))))):null ,
-    h('div',{class:'fsec'},h('h5',null,'Mérito formativo'),h('p',{class:'hint'},advancedDone+' cursos avanzados aprobados. La formación avanzada suma mérito y fortalece la evaluación de ascenso; no sustituye los requisitos obligatorios.')),
+    h('div',{class:'fsec'},h('h5',null,'Mérito formativo'),h('p',{class:'hint'},advancedDone+' cursos avanzados aprobados · '+merit+' puntos de mérito acumulados. Cada curso aporta los puntos configurados en el catálogo.')),
     specialDone.length?h('div',{class:'fsec'},h('h5',null,'Habilitaciones especializadas'),h('div',{class:'tags'},specialDone.flatMap(c=>c.unidades||[]).map(x=>h('span',{class:'chip'},x)))):null,
     nx&&m.estado==='Activo'?h('div',{class:'fsec'},h('h5',null,'Próximo grado · '+nx.fudra.c+' '+tcase(nx.fudra.n)),
       reqCourses.length?h('div',{class:'cklist'},h('div',{class:'hint'},'Cursos obligatorios para este ascenso'),reqCourses.map(c=>h('div',{class:'ck'+(m.esp&&m.esp[c.nombre]!==undefined?' ok':'')},h('span',null,(m.esp&&m.esp[c.nombre]!==undefined?'✓ ':'○ ')+c.codigo+' · '+c.nombre)))):null,
       nx.checks&&nx.checks.length?h('div',{class:'cklist'},h('div',{class:'hint'},'Evaluaciones (se tickean sin participar en actividad)'),nx.checks.map(c=>h('label',{class:'ck'+((m.checks||{})[c]?' ok':'')},
         h('input',{type:'checkbox',checked:!!(m.checks||{})[c],disabled:!admin,onchange:e=>toggleCheck(m,nx,c,e.target.checked)}),h('span',null,c)))):null,
-      nx.asist>0||!(nx.checks&&nx.checks.length)?bar('Asistencia oficial',mis,nx.asist):null,bar('Días de permanencia',di,nx.dias),
+      nx.asist>0||!(nx.checks&&nx.checks.length)?bar('Asistencia oficial',mis,nx.asist):null,bar('Días de permanencia',di,nx.dias),nx.meritoReq>0?bar('Mérito formativo',merit,nx.meritoReq):null,
       admin&&promoDue(m,nx)?h('button',{class:'btn small primary',style:'margin-top:12px',onclick:()=>promote(m)},'Ascender a '+tcase(nx.fudra.n)):null,
-      (nx.merito)?h('p',{class:'hint'},'También requiere mérito adicional.'):null):null,
+      nx.meritoReq>0?h('p',{class:'hint'},'Mérito requerido: '+nx.meritoReq+' puntos.'):null):null,
     ms.length?h('div',{class:'fsec'},h('h5',null,'Últimas misiones'),ms.map(x=>h('div',{class:'ml'},h('span',null,x.nombre),h('span',null,fmt(x.fecha))))):null,
     admin?h('div',{class:'fsec'},h('button',{class:'btn small primary',onclick:()=>editMember(m)},'Editar ficha')):null);
 }
 
 function viewGrados(){
-  const rows=S.rangos.slice().reverse().map(r=>h('tr',null,h('td',null,h('span',{class:'badge sm'},r.fudra.c)),h('td',null,tcase(r.fudra.n)),h('td',null,r.desc||'—'),h('td',null,r.fudra.cur?tcase(r.fudra.cur):'—'),h('td',null,r.merito?h('span',{class:'pill warn'},'Mérito'):'—'),h('td',{class:'num'},r.asist),h('td',{class:'num'},r.dias),admin?h('td',null,editBtn(()=>editRank(r))):null));
-  return [secHead('Grados FUDRA','Escala única de grados para toda la unidad',null),h('div',{class:'tscroll sheet'},h('table',null,h('thead',null,h('tr',null,['Cód.','Grado','Descripción','Curso requerido','Mérito','Asistencia oficial','Días de permanencia',admin?'':null].map(t=>t===null?null:h('th',null,t)))),h('tbody',null,rows))),h('p',{class:'muted',style:'font-size:15px'},'La escala de grados es única para todos los integrantes de FUDRA-LATAM. Los cursos de aviación y pilotaje se gestionan por separado en el área de cursos.')];
+  const rows=S.rangos.slice().reverse().map(r=>h('tr',null,h('td',null,h('span',{class:'badge sm'},r.fudra.c)),h('td',null,tcase(r.fudra.n)),h('td',null,r.desc||'—'),h('td',null,r.fudra.cur?tcase(r.fudra.cur):'—'),h('td',null,(r.meritoReq||0)>0?h('span',{class:'pill warn'},(r.meritoReq||0)+' pts'):'—'),h('td',{class:'num'},r.asist),h('td',{class:'num'},r.dias),admin?h('td',null,editBtn(()=>editRank(r))):null));
+  return [secHead('Grados FUDRA','Escala única de grados para toda la unidad',null),h('div',{class:'tscroll sheet'},h('table',null,h('thead',null,h('tr',null,['Cód.','Grado','Descripción','Curso requerido','Mérito mínimo','Asistencia oficial','Días de permanencia',admin?'':null].map(t=>t===null?null:h('th',null,t)))),h('tbody',null,rows))),h('p',{class:'muted',style:'font-size:15px'},'La escala de grados es única para todos los integrantes de FUDRA-LATAM. Los cursos de aviación y pilotaje se gestionan por separado en el área de cursos.')];
 }
 function viewCursos(){
   const q=h('input',{type:'search',placeholder:'Buscar curso',value:cq,'aria-label':'Buscar curso',oninput:e=>{cq=e.target.value;const pos=e.target.selectionStart;render();const n=document.querySelector('input[type=search]');n&&(n.focus(),n.setSelectionRange(pos,pos))}});q.value=cq;
   const order=['Básico I-R','Intermedio','Avanzado','Avanzado de combate','Especializado'];
   const groups={};S.cursos.filter(c=>!cq||(c.codigo+' '+c.nombre+' '+c.desc+' '+c.categoria).toLowerCase().includes(cq.toLowerCase())).forEach(c=>{(groups[c.categoria||'Otros']=groups[c.categoria||'Otros']||[]).push(c)});
   return [secHead('Cursos',S.cursos.length+' cursos de formación',addBtn('Curso',()=>editCourse())),h('div',{class:'tools'},q),
-    ...order.filter(g=>groups[g]&&groups[g].length).map(g=>h('section',{class:'cgroup'},h('h3',null,(S.grupos[({'Básico I-R':1,'Intermedio':2,'Avanzado':3,'Avanzado de combate':4,'Especializado':5})[g]]||g)),h('div',{class:'cgrid'},groups[g].map(c=>h('article',{class:'course'},h('div',{class:'t'},h('h4',null,c.codigo+' · '+c.nombre),h('span',{class:'mono muted'},c.obligatorio?'OBLIGATORIO':c.categoria.toUpperCase())),h('p',null,c.desc||''),c.unidades&&c.unidades.length?h('div',{class:'chips'},c.unidades.map(u=>h('span',{class:'chip'},u))):null,admin?h('div',null,editBtn(()=>editCourse(c))):null))))),
+    ...order.filter(g=>groups[g]&&groups[g].length).map(g=>h('section',{class:'cgroup'},h('h3',null,(S.grupos[({'Básico I-R':1,'Intermedio':2,'Avanzado':3,'Avanzado de combate':4,'Especializado':5})[g]]||g)),h('div',{class:'cgrid'},groups[g].map(c=>h('article',{class:'course'},h('div',{class:'t'},h('h4',null,c.codigo+' · '+c.nombre),h('span',{class:'mono muted'},c.obligatorio?'OBLIGATORIO':c.categoria.toUpperCase())),h('p',null,c.desc||''),(+c.merito||0)>0?h('div',{class:'chips'},h('span',{class:'chip'},'+'+c.merito+' mérito')):null,c.unidades&&c.unidades.length?h('div',{class:'chips'},c.unidades.map(u=>h('span',{class:'chip'},u))):null,admin?h('div',null,editBtn(()=>editCourse(c))):null))))),
     !S.cursos.length?h('div',{class:'empty'},'Aún no hay cursos registrados.'):null];
 }
 
