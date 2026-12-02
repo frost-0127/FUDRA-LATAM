@@ -1,9 +1,9 @@
-/* Configura tu propio proyecto Firebase. No reutilices las credenciales de otro sitio. */
+/* Configuración pública de Firebase para FUDRA-LATAM. */
 window.FIREBASE_CONFIG = {
-  apiKey: "TU_API_KEY",
-  authDomain: "TU_PROYECTO.firebaseapp.com",
-  projectId: "TU_PROYECTO",
-  storageBucket: "TU_PROYECTO.firebasestorage.app",
-  messagingSenderId: "TU_MESSAGING_SENDER_ID",
-  appId: "TU_APP_ID"
+  apiKey: "AIzaSyBmNLPgPDMd0UraKhBJuU0Ogt5XNY-5Pns",
+  authDomain: "fudra-latam.firebaseapp.com",
+  projectId: "fudra-latam",
+  storageBucket: "fudra-latam.firebasestorage.app",
+  messagingSenderId: "1017848863554",
+  appId: "1:1017848863554:web:90df19a40da38726ad46db"
 };
