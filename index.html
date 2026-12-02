@@ -796,7 +796,7 @@ function editMember(m){
     f.sel('rango','Grado FUDRA',S.rangos.map((r,i)=>[String(i),r.fudra.c+' · '+tcase(r.fudra.n)]),String(cur.rango)),
     f.text('pais','País',cur.pais),
     h('div',{class:'two'},f.num('misionesBase','Misiones previas al registro',cur.misionesBase),f.num('diasBase','Días de permanencia previos',cur.diasBase)),
-    f.esp('esp','Especialidades (cursos realizados)',[...S.cursos.map(c=>c.nombre),...Object.keys(cur.esp||{}).filter(k=>!S.cursos.some(c=>c.nombre===k))],cur.esp||{})
+    f.esp('esp','Cursos aprobados (marca cada curso y registra la fecha)',[...S.cursos.map(c=>c.nombre),...Object.keys(cur.esp||{}).filter(k=>!S.cursos.some(c=>c.nombre===k))],cur.esp||{})
   ],v=>{
     if(!v.nick){toast('Escribe el nick.');return false}
     const rec={...cur,nick:v.nick,estado:v.estado,ingreso:v.ingreso||null,rango:+v.rango,pais:v.pais,misionesBase:v.misionesBase,diasBase:v.diasBase,esp:v.esp};
@@ -824,20 +824,30 @@ function editNews(a){
    nuevo?null:()=>mutate(()=>{S.anuncios=S.anuncios.filter(x=>x!==a)},'Anuncio eliminado (falta publicar)'));
 }
 function editCourse(c){
-  const nuevo=!c; const cur=c||{num:'',nombre:'',desc:'',unidades:[]};
-  editor(nuevo?'Nuevo curso':'Editar curso',f=>[h('div',{class:'two'},f.text('num','Nº (ej. 1.4)',cur.num),f.text('nombre','Curso',cur.nombre)),f.area('desc','Descripción',cur.desc),f.text('unidades','Unidades que pueden realizarlo (separadas por coma)',cur.unidades.join(', '))],
-   v=>{if(!v.nombre||!/^\d+(\.\d+)?$/.test(v.num)){toast('Indica el nombre y un número como 1.4');return false}
-     const rec={num:v.num,nombre:v.nombre,desc:v.desc,unidades:v.unidades.split(',').map(s=>s.trim()).filter(Boolean)};
+  const nuevo=!c; const cur=c||{num:'',codigo:'',nombre:'',categoria:'Básico I-R',desc:'',unidades:[],obligatorio:false};
+  const cats=[['Básico I-R','Cursos básicos I-R'],['Intermedio','Cursos intermedios'],['Avanzado','Cursos avanzados'],['Avanzado de combate','Curso avanzado de combate'],['Especializado','Cursos especializados']];
+  editor(nuevo?'Nuevo curso':'Editar curso',f=>[
+    h('div',{class:'two'},f.text('codigo','Código',cur.codigo||''),f.text('nombre','Nombre del curso',cur.nombre)),
+    f.sel('categoria','Categoría',cats.map(x=>[x[0],x[1]]),cur.categoria||'Avanzado'),
+    f.area('desc','Descripción',cur.desc||''),
+    f.chk('obligatorio','Curso obligatorio de formación',!!cur.obligatorio),
+    f.text('unidades','Funciones que habilita (separadas por coma)',(cur.unidades||[]).join(', '))
+  ],
+   v=>{if(!v.nombre||!v.codigo){toast('Indica el código y el nombre del curso.');return false}
+     const order={'Básico I-R':1,'Intermedio':2,'Avanzado':3,'Avanzado de combate':4,'Especializado':5};
+     const idx=S.cursos.filter(x=>x!==c&&x.categoria===v.categoria).length+1;
+     const rec={...cur,num:String(order[v.categoria])+'.'+idx,codigo:v.codigo.trim().toUpperCase(),nombre:v.nombre.trim(),categoria:v.categoria,desc:v.desc,obligatorio:v.obligatorio,unidades:v.unidades.split(',').map(s=>s.trim()).filter(Boolean)};
      mutate(()=>{if(nuevo)S.cursos.push(rec);else Object.assign(c,rec);S.cursos.sort((a,b)=>parseFloat(a.num)-parseFloat(b.num))},'Curso guardado (falta publicar)')},
    nuevo?null:()=>mutate(()=>{S.cursos=S.cursos.filter(x=>x!==c)},'Curso eliminado (falta publicar)'));
 }
 function editRank(r){
   editor('Grado FUDRA · '+tcase(r.fudra.n),f=>[
     f.text('codigo','Código',r.fudra.c),f.text('nombre','Nombre del grado',r.fudra.n),f.area('desc','Descripción',r.desc||''),
-    h('div',{class:'two'},f.num('asist','Asistencia oficial',r.asist),f.num('dias','Días de permanencia',r.dias)),
-    f.chk('merito','Requiere mérito',r.merito),f.text('curso','Curso requerido',r.fudra.cur||''),
+    h('div',{class:'two'},f.num('asist','Asistencia oficial mínima',r.asist),f.num('dias','Días de permanencia mínimos',r.dias)),
+    f.chk('merito','Requiere mérito adicional',r.merito),
+    f.multi('cursosReq','Cursos obligatorios para alcanzar este grado',S.cursos.map(c=>[c.codigo,c.codigo+' · '+c.nombre]),r.cursosReq||[]),
     f.area('checks','Evaluaciones a tickear (una por línea; déjalo vacío si no aplica)',(r.checks||[]).join('\\n'))
-  ],v=>{mutate(()=>{r.fudra.c=v.codigo.trim().toUpperCase();r.fudra.n=v.nombre.trim().toUpperCase();r.desc=v.desc;r.fudra.cur=v.curso;r.asist=+v.asist;r.dias=+v.dias;r.merito=v.merito;r.checks=v.checks.split('\\n').map(x=>x.trim()).filter(Boolean);if(!r.checks.length)delete r.checks},'Grado actualizado (falta publicar)')});
+  ],v=>{mutate(()=>{r.fudra.c=v.codigo.trim().toUpperCase();r.fudra.n=v.nombre.trim().toUpperCase();r.desc=v.desc;r.asist=+v.asist;r.dias=+v.dias;r.merito=v.merito;r.cursosReq=v.cursosReq||[];r.checks=v.checks.split('\\n').map(x=>x.trim()).filter(Boolean);if(!r.checks.length)delete r.checks},'Grado actualizado (falta publicar)')});
 }
 function editSettings(){
   const s=S.settings;
@@ -913,7 +923,7 @@ function viewRoster(){
   return [secHead('Personal',activos().length+' activos · '+S.miembros.length+' en el registro',addBtn('Integrante',()=>editMember())),
     h('div',{class:'dosgrid'},plist,m?fileSheet(m):h('div',{class:'sheet empty'},S.miembros.length?'Selecciona un perfil.':'Aún no hay integrantes registrados. Un administrador puede agregarlos desde el modo administrador.'))];
 }
-function promoDue(m,nx){return !!(nx&&nx.checks&&nx.checks.length&&nx.checks.every(c=>(m.checks||{})[c])&&dias(m)>=nx.dias&&misiones(m)>=nx.asist)}
+function promoDue(m,nx){const done=m.esp||{};const courses=(nx&&nx.cursosReq||[]).every(code=>{const c=S.cursos.find(x=>x.codigo===code);return !!(c&&done[c.nombre]!==undefined)});const checks=!(nx&&nx.checks&&nx.checks.length)||nx.checks.every(c=>(m.checks||{})[c]);return !!(nx&&courses&&checks&&dias(m)>=(nx.dias||0)&&misiones(m)>=(nx.asist||0))}
 function promote(m){mutate(()=>{m.rango-=1},m.nick+' ascendido (falta publicar)')}
 function toggleCheck(m,nx,c,v){mutate(()=>{m.checks=m.checks||{};if(v)m.checks[c]=true;else delete m.checks[c]},null);
   if(promoDue(m,nx))promote(m)}
@@ -923,7 +933,7 @@ function fileSheet(m){
   const row=(l,v)=>h('tr',null,h('th',null,l),h('td',null,v));
   const bar=(l,v,t)=>h('div',{class:'pr'},h('div',null,h('span',null,l),h('span',null,v+' / '+t)),h('div',{class:'pbar'},h('i',{style:'width:'+Math.min(100,v/Math.max(1,t)*100)+'%'})));
   const ms=past().filter(x=>x.asistentes.includes(m.id)).slice(0,5);
-  const esp=Object.entries(m.esp||{});
+  const esp=Object.entries(m.esp||{}); const reqCourses=(nx&&nx.cursosReq||[]).map(code=>S.cursos.find(c=>c.codigo===code)).filter(Boolean); const advancedDone=S.cursos.filter(c=>['Avanzado','Avanzado de combate'].includes(c.categoria)&&m.esp&&m.esp[c.nombre]!==undefined).length; const specialDone=S.cursos.filter(c=>c.categoria==='Especializado'&&m.esp&&m.esp[c.nombre]!==undefined);
   return h('article',{class:'sheet file'},
     h('div',{class:'fh'},h('img',{src:S.settings.logo,alt:'',width:44,height:44}),h('div',null,h('b',null,S.settings.siglas+' · Archivo de personal'),h('small',null,S.settings.nombre))),
     h('div',{class:'fbody'},
@@ -934,13 +944,13 @@ function fileSheet(m){
         h('span',{class:'stampbox '+(m.estado==='Activo'?'':'off')},m.estado),
         admin?h('div',{class:'pbtns'},h('button',{class:'btn small',onclick:()=>pickPhoto(m)},m.foto?'Cambiar foto':'Subir foto'),m.foto?h('button',{class:'btn small',onclick:()=>mutate(()=>{delete m.foto},'Foto quitada (falta publicar)')},'Quitar foto'):null):null),
       h('table',{class:'dt'},h('tbody',null,row('Nick',m.nick),row('Grado',ri.name),row('Fecha de ingreso',fmt(m.ingreso,true)),row('País',m.pais||'—'),row('Permanencia',(di||0)+' días'),row('Misiones oficiales',mis)))),
-    esp.length?h('div',{class:'fsec'},h('h5',null,'Especialidades'),h('div',{class:'tags'},esp.map(([e,d])=>h('span',null,e+(d?' · '+fmt(d):''))))):null,
-    nx&&m.estado==='Activo'?h('div',{class:'fsec'},h('h5',null,'Próximo grado · '+nx.fudra.c+' '+tcase(nx.fudra.n)),
+    esp.length?h('div',{class:'fsec'},h('h5',null,'Formación aprobada · '+esp.length+' cursos'),h('div',{class:'tags'},esp.map(([e,d])=>h('span',null,e+(d?' · '+fmt(d):''))))):null,\n    h('div',{class:'fsec'},h('h5',null,'Mérito formativo'),h('p',{class:'hint'},advancedDone+' cursos avanzados aprobados. La formación avanzada suma mérito y fortalece la evaluación de ascenso; no sustituye los requisitos obligatorios.')),\n    specialDone.length?h('div',{class:'fsec'},h('h5',null,'Habilitaciones especializadas'),h('div',{class:'tags'},specialDone.flatMap(c=>c.unidades||[]).map(x=>h('span',{class:'chip'},x)))):null,
+    nx&&m.estado==='Activo'?h('div',{class:'fsec'},h('h5',null,'Próximo grado · '+nx.fudra.c+' '+tcase(nx.fudra.n)),\n      reqCourses.length?h('div',{class:'cklist'},h('div',{class:'hint'},'Cursos obligatorios para este ascenso'),reqCourses.map(c=>h('div',{class:'ck'+(m.esp&&m.esp[c.nombre]!==undefined?' ok':'')},h('span',null,(m.esp&&m.esp[c.nombre]!==undefined?'✓ ':'○ ')+c.codigo+' · '+c.nombre)))):null,
       nx.checks&&nx.checks.length?h('div',{class:'cklist'},h('div',{class:'hint'},'Evaluaciones (se tickean sin participar en actividad)'),nx.checks.map(c=>h('label',{class:'ck'+((m.checks||{})[c]?' ok':'')},
         h('input',{type:'checkbox',checked:!!(m.checks||{})[c],disabled:!admin,onchange:e=>toggleCheck(m,nx,c,e.target.checked)}),h('span',null,c)))):null,
       nx.asist>0||!(nx.checks&&nx.checks.length)?bar('Asistencia oficial',mis,nx.asist):null,bar('Días de permanencia',di,nx.dias),
       admin&&promoDue(m,nx)?h('button',{class:'btn small primary',style:'margin-top:12px',onclick:()=>promote(m)},'Ascender a '+tcase(nx.fudra.n)):null,
-      (nx.fudra.cur||nx.merito)?h('p',{class:'hint'},'También requiere: '+[nx.fudra.cur?'curso '+tcase(nx.fudra.cur):'',nx.merito?'mérito':''].filter(Boolean).join(' y ')+'.'):null):null,
+      (nx.merito)?h('p',{class:'hint'},'También requiere mérito adicional.'):null):null,
     ms.length?h('div',{class:'fsec'},h('h5',null,'Últimas misiones'),ms.map(x=>h('div',{class:'ml'},h('span',null,x.nombre),h('span',null,fmt(x.fecha))))):null,
     admin?h('div',{class:'fsec'},h('button',{class:'btn small primary',onclick:()=>editMember(m)},'Editar ficha')):null);
 }
@@ -951,10 +961,11 @@ function viewGrados(){
 }
 function viewCursos(){
   const q=h('input',{type:'search',placeholder:'Buscar curso',value:cq,'aria-label':'Buscar curso',oninput:e=>{cq=e.target.value;const pos=e.target.selectionStart;render();const n=document.querySelector('input[type=search]');n&&(n.focus(),n.setSelectionRange(pos,pos))}});q.value=cq;
-  const groups={};S.cursos.filter(c=>!cq||(c.nombre+' '+c.desc).toLowerCase().includes(cq.toLowerCase())).forEach(c=>{const g=Math.floor(parseFloat(c.num));(groups[g]=groups[g]||[]).push(c)});
-  const keys=Object.keys(groups).sort((a,b)=>a-b);
+  const order=['Básico I-R','Intermedio','Avanzado','Avanzado de combate','Especializado'];
+  const groups={};S.cursos.filter(c=>!cq||(c.codigo+' '+c.nombre+' '+c.desc+' '+c.categoria).toLowerCase().includes(cq.toLowerCase())).forEach(c=>{(groups[c.categoria||'Otros']=groups[c.categoria||'Otros']||[]).push(c)});
   return [secHead('Cursos',S.cursos.length+' cursos de formación',addBtn('Curso',()=>editCourse())),h('div',{class:'tools'},q),
-    keys.length?keys.map(g=>h('section',{class:'cgroup'},h('h3',null,(S.grupos[g]||'Cursos '+g)),h('div',{class:'cgrid'},groups[g].map(c=>h('article',{class:'course'},h('div',{class:'t'},h('h4',null,c.nombre),h('span',{class:'mono muted'},c.num)),h('p',null,c.desc),h('div',{class:'chips'},c.unidades.map(u=>h('span',{class:'chip'},u))),admin?h('div',null,editBtn(()=>editCourse(c))):null))))):h('div',{class:'empty'},'Ningún curso coincide.')];
+    ...order.filter(g=>groups[g]&&groups[g].length).map(g=>h('section',{class:'cgroup'},h('h3',null,(S.grupos[({'Básico I-R':1,'Intermedio':2,'Avanzado':3,'Avanzado de combate':4,'Especializado':5})[g]]||g)),h('div',{class:'cgrid'},groups[g].map(c=>h('article',{class:'course'},h('div',{class:'t'},h('h4',null,c.codigo+' · '+c.nombre),h('span',{class:'mono muted'},c.obligatorio?'OBLIGATORIO':c.categoria.toUpperCase())),h('p',null,c.desc||''),c.unidades&&c.unidades.length?h('div',{class:'chips'},c.unidades.map(u=>h('span',{class:'chip'},u))):null,admin?h('div',null,editBtn(()=>editCourse(c))):null))))),
+    !S.cursos.length?h('div',{class:'empty'},'Aún no hay cursos registrados.'):null];
 }
 
 function viewMisiones(){
