@@ -1,0 +1,28 @@
+{
+  "guildId": "ID_DEL_SERVIDOR",
+  "exportedAt": "2026-12-02T00:00:00.000Z",
+  "members": [
+    {
+      "id": "000000000000000001",
+      "username": "usuario_ejemplo",
+      "displayName": "[SG2] STRIKER",
+      "roles": [
+        "[SG2] [HQ] STRIKER",
+        "[⚡] Miembros FUDRA",
+        "[🇲🇽] MEXICO",
+        "1 [C. CBC] Curso Básico de Combate",
+        "2 [C. PCF] Pista Comandos FUDRA"
+      ]
+    },
+    {
+      "id": "000000000000000002",
+      "username": "recluta_ejemplo",
+      "displayName": "RECLUTA",
+      "roles": [
+        "[ASP] Aspirante",
+        "[RECLUTAMIENTO]",
+        "[🇨🇱] CHILE"
+      ]
+    }
+  ]
+}
