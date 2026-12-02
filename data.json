@@ -609,5 +609,49 @@
   "3": "Cursos avanzados",
   "4": "Curso avanzado de combate",
   "5": "Cursos especializados"
- }
+ },
+ "unidades": [
+  {
+   "id": "u1",
+   "nombre": "ARES",
+   "descripcion": "Unidad operativa FUDRA-LATAM.",
+   "liderId": ""
+  },
+  {
+   "id": "u2",
+   "nombre": "BASTER",
+   "descripcion": "Unidad operativa FUDRA-LATAM.",
+   "liderId": ""
+  },
+  {
+   "id": "u3",
+   "nombre": "CERBERO",
+   "descripcion": "Unidad operativa FUDRA-LATAM.",
+   "liderId": ""
+  },
+  {
+   "id": "u4",
+   "nombre": "DEGA",
+   "descripcion": "Unidad operativa FUDRA-LATAM.",
+   "liderId": ""
+  },
+  {
+   "id": "u5",
+   "nombre": "ESCORPIÓN",
+   "descripcion": "Unidad operativa FUDRA-LATAM.",
+   "liderId": ""
+  },
+  {
+   "id": "u6",
+   "nombre": "FENIX",
+   "descripcion": "Unidad operativa FUDRA-LATAM.",
+   "liderId": ""
+  },
+  {
+   "id": "u7",
+   "nombre": "GOLIAT",
+   "descripcion": "Unidad operativa FUDRA-LATAM.",
+   "liderId": ""
+  }
+ ]
 }
