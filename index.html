@@ -149,6 +149,31 @@ footer.site{padding-block:22px 40px;font:400 12px var(--f-type);letter-spacing:.
 .seg{display:flex;gap:4px;flex-wrap:wrap}
 .seg button{background:var(--tag2);border:1px solid var(--wood2);border-bottom:0;border-radius:8px 8px 0 0;padding:7px 13px;cursor:pointer;font:400 12px var(--f-type);letter-spacing:.1em;text-transform:uppercase;color:#4a3a22}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+
+/* Filtros de personal: contraste alto sobre el fondo verde militar */
+.plist .tools .seg button{
+  background:#263b2d;
+  color:#f4f1df;
+  border:1px solid #82977a;
+  border-radius:4px;
+  font-weight:700;
+  text-shadow:none;
+  min-height:40px;
+}
+.plist .tools .seg button:hover{
+  background:#3a5740;
+  color:#fff;
+}
+.plist .tools .seg button[aria-pressed="true"]{
+  background:#6f8f62;
+  color:#fff;
+  border:2px solid #e0e8d4;
+  box-shadow:inset 0 0 0 1px rgba(20,35,24,.35);
+}
+.plist .tools .seg button:focus-visible{
+  outline:2px solid #f4f1df;
+  outline-offset:3px;
+}
 .empty{padding:32px 16px;text-align:center;color:var(--ink2);border:2px dashed var(--ink2);font:400 15px var(--f-type)}
 
 /* personal: archivo */
