@@ -13,7 +13,11 @@
       "avanzadosDanMerito": true,
       "especializadosHabilitanFunciones": true,
       "criterioMerito": "Cada curso avanzado o avanzado de combate aprobado otorga 1 punto de mérito. Los cursos especializados habilitan funciones y no suman puntos por defecto.",
-      "puntosPorCursoAvanzado": 1
+      "puntosPorCursoAvanzado": 1,
+      "escalaMerito": {
+        "descripcion": "Puntos mínimos de mérito formativo para alcanzar cada grado. Cada curso avanzado o avanzado de combate aprobado otorga 1 punto, salvo que el administrador cambie su valor en el catálogo.",
+        "puntosPorCursoAvanzado": 1
+      }
     }
   },
   "rangos": [
@@ -27,7 +31,7 @@
       "asist": 0,
       "dias": 0,
       "merito": false,
-      "meritoReq": 0
+      "meritoReq": 18
     },
     {
       "fudra": {
@@ -39,7 +43,7 @@
       "asist": 0,
       "dias": 0,
       "merito": false,
-      "meritoReq": 0
+      "meritoReq": 15
     },
     {
       "fudra": {
@@ -51,7 +55,7 @@
       "asist": 0,
       "dias": 0,
       "merito": false,
-      "meritoReq": 0
+      "meritoReq": 12
     },
     {
       "fudra": {
@@ -63,7 +67,7 @@
       "asist": 0,
       "dias": 0,
       "merito": false,
-      "meritoReq": 0
+      "meritoReq": 10
     },
     {
       "fudra": {
@@ -75,7 +79,7 @@
       "asist": 0,
       "dias": 0,
       "merito": false,
-      "meritoReq": 0
+      "meritoReq": 8
     },
     {
       "fudra": {
@@ -87,7 +91,7 @@
       "asist": 0,
       "dias": 0,
       "merito": false,
-      "meritoReq": 0
+      "meritoReq": 6
     },
     {
       "fudra": {
@@ -99,7 +103,7 @@
       "asist": 0,
       "dias": 0,
       "merito": false,
-      "meritoReq": 0
+      "meritoReq": 5
     },
     {
       "fudra": {
@@ -111,7 +115,7 @@
       "asist": 0,
       "dias": 0,
       "merito": false,
-      "meritoReq": 0
+      "meritoReq": 4
     },
     {
       "fudra": {
@@ -123,7 +127,7 @@
       "asist": 0,
       "dias": 0,
       "merito": false,
-      "meritoReq": 0
+      "meritoReq": 3
     },
     {
       "fudra": {
@@ -135,7 +139,7 @@
       "asist": 0,
       "dias": 0,
       "merito": false,
-      "meritoReq": 0
+      "meritoReq": 2
     },
     {
       "fudra": {
@@ -153,7 +157,7 @@
         "NAV"
       ],
       "reglaCursos": "Formación intermedia obligatoria para completar el paso a OPERADOR 1RA CLASE.",
-      "meritoReq": 0
+      "meritoReq": 1
     },
     {
       "fudra": {
