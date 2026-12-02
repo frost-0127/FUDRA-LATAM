@@ -962,7 +962,7 @@ function fileSheet(m){
 }
 
 function viewGrados(){
-  const rows=S.rangos.slice().reverse().map(r=>h('tr',null,h('td',null,h('span',{class:'badge sm'},r.fudra.c)),h('td',null,tcase(r.fudra.n)),h('td',null,r.desc||'—'),h('td',null,r.fudra.cur?tcase(r.fudra.cur):'—'),h('td',null,(r.meritoReq||0)>0?h('span',{class:'pill warn'},(r.meritoReq||0)+' pts'):'—'),h('td',{class:'num'},r.asist),h('td',{class:'num'},r.dias),admin?h('td',null,editBtn(()=>editRank(r))):null));
+  const rows=S.rangos.slice().reverse().map(r=>{const req=(r.cursosReq||[]).map(code=>S.cursos.find(c=>c.codigo===code)).filter(Boolean).map(c=>c.codigo+' · '+c.nombre);const cursos=req.length?req.join(' / '):(r.fudra.cur||'—');return h('tr',null,h('td',null,h('span',{class:'badge sm'},r.fudra.c)),h('td',null,tcase(r.fudra.n)),h('td',null,r.desc||'—'),h('td',null,cursos),h('td',null,(r.meritoReq||0)>0?h('span',{class:'pill warn'},(r.meritoReq||0)+' pts'):'—'),h('td',{class:'num'},r.asist||0),h('td',{class:'num'},r.dias||0),admin?h('td',null,editBtn(()=>editRank(r))):null)});
   return [secHead('Grados FUDRA','Escala única de grados para toda la unidad',null),h('div',{class:'tscroll sheet'},h('table',null,h('thead',null,h('tr',null,['Cód.','Grado','Descripción','Curso requerido','Mérito mínimo','Asistencia oficial','Días de permanencia',admin?'':null].map(t=>t===null?null:h('th',null,t)))),h('tbody',null,rows))),h('p',{class:'muted',style:'font-size:15px'},'La escala de grados es única para todos los integrantes de FUDRA-LATAM. Los cursos de aviación y pilotaje se gestionan por separado en el área de cursos.')];
 }
 function viewCursos(){
