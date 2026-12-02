@@ -526,7 +526,51 @@ table{border-collapse:collapse;width:100%}
  "grupos": {
   "1": "Formación FUDRA",
   "2": "Aviación y pilotaje"
- }
+ },
+ "unidades": [
+  {
+   "id": "u1",
+   "nombre": "ARES",
+   "descripcion": "Unidad operativa FUDRA-LATAM.",
+   "liderId": ""
+  },
+  {
+   "id": "u2",
+   "nombre": "BASTER",
+   "descripcion": "Unidad operativa FUDRA-LATAM.",
+   "liderId": ""
+  },
+  {
+   "id": "u3",
+   "nombre": "CERBERO",
+   "descripcion": "Unidad operativa FUDRA-LATAM.",
+   "liderId": ""
+  },
+  {
+   "id": "u4",
+   "nombre": "DEGA",
+   "descripcion": "Unidad operativa FUDRA-LATAM.",
+   "liderId": ""
+  },
+  {
+   "id": "u5",
+   "nombre": "ESCORPIÓN",
+   "descripcion": "Unidad operativa FUDRA-LATAM.",
+   "liderId": ""
+  },
+  {
+   "id": "u6",
+   "nombre": "FENIX",
+   "descripcion": "Unidad operativa FUDRA-LATAM.",
+   "liderId": ""
+  },
+  {
+   "id": "u7",
+   "nombre": "GOLIAT",
+   "descripcion": "Unidad operativa FUDRA-LATAM.",
+   "liderId": ""
+  }
+ ]
 }</script>
 <script src="firebase-config.js"></script>
 <script id="app-script">
@@ -852,11 +896,12 @@ function editMember(m){
     h('div',{class:'two'},f.sel('estado','Estado',[['Activo','Activo'],['Reserva','Reserva']],cur.estado),f.date('ingreso','Fecha de ingreso',cur.ingreso)),
     f.sel('rango','Grado FUDRA',S.rangos.map((r,i)=>[String(i),r.fudra.c+' · '+tcase(r.fudra.n)]),String(cur.rango)),
     f.text('pais','País',cur.pais),
+    f.sel('unidadId','Unidad asignada',[['','Sin asignar'],...(S.unidades||[]).map(u=>[u.id,u.nombre])],cur.unidadId||''),
     h('div',{class:'two'},f.num('misionesBase','Misiones previas al registro',cur.misionesBase),f.num('diasBase','Días de permanencia previos',cur.diasBase)),
     f.esp('esp','Cursos aprobados (marca cada curso y registra la fecha)',[...S.cursos.map(c=>c.nombre),...Object.keys(cur.esp||{}).filter(k=>!S.cursos.some(c=>c.nombre===k))],cur.esp||{})
   ],v=>{
     if(!v.nick){toast('Escribe el nick.');return false}
-    const rec={...cur,nick:v.nick,estado:v.estado,ingreso:v.ingreso||null,rango:+v.rango,pais:v.pais,misionesBase:v.misionesBase,diasBase:v.diasBase,esp:v.esp};
+    const rec={...cur,nick:v.nick,estado:v.estado,ingreso:v.ingreso||null,rango:+v.rango,pais:v.pais,unidadId:v.unidadId||'',misionesBase:v.misionesBase,diasBase:v.diasBase,esp:v.esp};
     mutate(()=>{ if(nuevo){rec.id=uid('u');S.miembros.push(rec)} else Object.assign(m,rec)},nuevo?'Integrante agregado (falta publicar)':'Cambios listos (falta publicar)');
   },nuevo?null:()=>mutate(()=>{S.miembros=S.miembros.filter(x=>x!==m);S.misiones.forEach(x=>x.asistentes=x.asistentes.filter(i=>i!==m.id))},'Integrante eliminado (falta publicar)'));
 }
@@ -1031,6 +1076,35 @@ function viewCursos(){
     !S.cursos.length?h('div',{class:'empty'},'Aún no hay cursos registrados.'):null];
 }
 
+function editUnit(u){
+  const nuevo=!u,cur=u||{id:'',nombre:'',descripcion:'',liderId:''};
+  const leaders=[['','Sin líder asignado'],...S.miembros.map(m=>[m.id,m.nick])];
+  editor(nuevo?'Crear unidad':'Editar unidad · '+cur.nombre,f=>[
+    f.text('nombre','Nombre de la unidad',cur.nombre),
+    f.area('descripcion','Descripción / función',cur.descripcion||''),
+    f.sel('liderId','Líder de unidad',leaders,cur.liderId||'')
+  ],v=>{
+    if(!v.nombre||!v.nombre.trim()){toast('Escribe el nombre de la unidad.');return false}
+    mutate(()=>{const rec={...cur,nombre:v.nombre.trim().toUpperCase(),descripcion:v.descripcion||'',liderId:v.liderId||''};
+      if(nuevo){rec.id=uid('unit');S.unidades.push(rec)}else Object.assign(u,rec);
+    },'Unidad guardada (falta publicar)');
+  },nuevo?null:()=>mutate(()=>{S.unidades=S.unidades.filter(x=>x!==u);S.miembros.forEach(m=>{if(m.unidadId===u.id)m.unidadId=''})},'Unidad eliminada (falta publicar)'));
+}
+function viewUnidades(){
+  const units=S.unidades||[];
+  return [secHead('Unidades FUDRA',units.length+' unidades operativas',addBtn('Unidad',()=>editUnit())),
+    h('p',{class:'muted'},'Organización de las unidades. Los líderes y el personal asignado se irán incorporando conforme avance el crecimiento de FUDRA-LATAM.'),
+    h('div',{class:'cgrid'},units.map(u=>{
+      const people=S.miembros.filter(m=>m.unidadId===u.id),active=people.filter(m=>m.estado==='Activo');
+      const leader=S.miembros.find(m=>m.id===u.liderId);
+      return h('article',{class:'course'},
+        h('div',{class:'t'},h('h4',null,u.nombre),h('span',{class:'pill'},active.length+' activos')),
+        h('p',null,u.descripcion||'Unidad operativa FUDRA-LATAM.'),
+        h('div',{class:'chips'},h('span',{class:'chip'},people.length+' integrantes'),h('span',{class:'chip'},leader?'Líder: '+leader.nick:'Líder por designar')),
+        admin?h('div',null,editBtn(()=>editUnit(u))):null,
+        people.length?h('div',{class:'fsec'},h('h5',null,'Personal asignado'),h('div',{class:'chips'},people.map(m=>h('span',{class:'chip'},m.nick+' · '+(S.rangos[m.rango]?.fudra.c||'—'))))):h('p',{class:'hint'},'Aún no hay integrantes asignados.'));
+    }))];
+}
 function viewMisiones(){
   const all=[...future(),...past()];
   const card=x=>{const d=pd(x.fecha);const fut=d>TODAY;const nombres=x.asistentes.map(byId).filter(Boolean);
@@ -1094,7 +1168,7 @@ function editDocs(reset){
 }
 
 /* ---------- shell ---------- */
-const VIEWS={inicio:['Inicio',viewHome],personal:['Personal',viewRoster],grados:['Grados',viewGrados],cursos:['Cursos',viewCursos],misiones:['Misiones',viewMisiones],docs:['Documentos',viewDocs]};
+const VIEWS={inicio:['Inicio',viewHome],personal:['Personal',viewRoster],unidades:['Unidades',viewUnidades],grados:['Grados',viewGrados],cursos:['Cursos',viewCursos],misiones:['Misiones',viewMisiones],docs:['Documentos',viewDocs]};
 function route(){const k=(location.hash||'').replace('#','');return VIEWS[k]?k:'inicio'}
 function render(){
   const root=$('app'),k=route(),s=S.settings;
