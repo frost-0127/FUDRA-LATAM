@@ -19,6 +19,10 @@ En GitHub, abre Settings → Pages. Selecciona Deploy from a branch, elige `main
 
 Crea un proyecto Firebase propio, activa Firestore y Authentication (correo/contraseña), configura una aplicación web y copia sus valores en `firebase-config.js`. Reemplaza `TU_CORREO_ADMIN` en `firestore.rules` por el correo administrador y publica las reglas.
 
+## Estado de publicación
+
+Sitio configurado para GitHub Pages desde `main` en la carpeta raíz.
+
 ## Personalización pendiente
 
 Añadir el emblema, enlace de Discord, lema, rangos, cursos y datos oficiales de FUDRA-LATAM.
