@@ -1138,14 +1138,21 @@ function medallion(m){
 function awardMedal(member){
  const opts=S.medallas.map(x=>[x.id,x.sigla+' · '+x.nombre]);
  if(!opts.length){toast('Primero crea una medalla en el catálogo.');return}
- editor('Otorgar condecoración a '+member.nick,f=>[
+ const f=F();
+ const body=[
   f.sel('medallaId','Medalla',opts,opts[0][0]),
   f.date('fecha','Fecha de otorgamiento',new Date().toISOString().slice(0,10)),
   f.text('motivo','Motivo / mérito reconocido','')
- ],v=>{
-  if(!v.medallaId)return false;
-  mutate(()=>{member.medallas=member.medallas||[];member.medallas.push({id:uid('otg'),medallaId:v.medallaId,fecha:v.fecha||null,motivo:v.motivo||'',otorgadaPor:fbUser&&fbUser.email||'Administrador'})},'Condecoración otorgada (falta publicar)');
- });
+ ];
+ modal('Otorgar condecoración a '+member.nick,body,close=>[
+  h('button',{class:'btn ghost',onclick:close},'Cancelar'),
+  h('button',{class:'btn primary',onclick:()=>{
+   const v=f.values();
+   if(!v.medallaId){toast('Selecciona una medalla.');return}
+   mutate(()=>{member.medallas=member.medallas||[];member.medallas.push({id:uid('otg'),medallaId:v.medallaId,fecha:v.fecha||null,motivo:v.motivo||'',otorgadaPor:fbUser&&fbUser.email||'Administrador'})},'Condecoración otorgada (falta publicar)');
+   close();
+  }},'Otorgar medalla')
+ ]);
 }
 function editMedal(m){
  const cur=m||{nombre:'',sigla:'',nivel:'Honor',descripcion:'',diseno:'medalla'};
