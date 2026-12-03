@@ -1311,7 +1311,7 @@ function discordImportModal(){
     return rows.filter(r=>r.some(v=>String(v||'').trim())).map(r=>({
       id:r[idCol],username:userCol===null?'':r[userCol],
       displayName:nickCol===null?'':r[nickCol],
-      roles:rolesCol===null?[]:String(r[rolesCol]||'').split(/[;|\\n]/).map(v=>v.trim()).filter(Boolean),
+      roles:rolesCol===null?[]:String(r[rolesCol]||'').split(/[;,|\n]/).map(v=>v.trim()).filter(Boolean),
       joinedAt:joinedCol===null?'':r[joinedCol]
     }));
   };
@@ -1336,7 +1336,7 @@ function discordImportModal(){
           const id=String(x.id||x.discordId||x.userId||x.user_id||'').trim();
           const username=String(x.username||x.user||'').trim();
           const nick=String(x.displayName||x.display_name||x.nickname||x.globalName||x.global_name||x.serverNickname||username).trim();
-          const roles=Array.isArray(x.roles)?x.roles.map(v=>typeof v==='string'?v:String(v&&v.name||'')).filter(Boolean):String(x.roles||'').split(/[;|\\n]/).map(v=>v.trim()).filter(Boolean);
+          const roles=Array.isArray(x.roles)?x.roles.map(v=>typeof v==='string'?v:String(v&&v.name||'')).filter(Boolean):String(x.roles||'').split(/[;,|\n]/).map(v=>v.trim()).filter(Boolean);
           if(!id||!nick){invalid++;continue}
           if(seen.has(id)){duplicates++;continue}
           seen.add(id);records.push({discordId:id,discordUsername:username,nick,roles,joinedAt:String(x.joinedAt||x.joined_at||x.joinDate||'').trim()});
