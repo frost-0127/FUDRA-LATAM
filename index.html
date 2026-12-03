@@ -751,7 +751,7 @@ function syncRankPolicy(){
 }
 function applyRemote(d,rev){
   if(!d||!d.rangos||!d.settings)return false;
-  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,d);ensureRecluta(S);
+  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,d);ensureRecluta(S);ensureMedallas(S);
   if(!S.grupos)S.grupos={1:'Formación FUDRA',2:'Aviación y pilotaje'};
   ORIG=JSON.stringify(S);fbBase=rev||0;fbLoaded=true;dirty=0;render();return true;
 }
