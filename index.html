@@ -1138,12 +1138,10 @@ function viewHome(){
 }
 
 let selId=null;
-function medalRibbon(def){
- return h('span',{class:'medal-ribbon','aria-hidden':'true'},h('i',null),h('i',null),h('i',null));
-}
+const MEDAL_INDEX=new Map((S.medallas||[]).map(m=>[m.id,m]));
 function medallion(m){
- const def=S.medallas.find(x=>x.id===m.medallaId)||{};
- return h('div',{class:'medal-item both'},h('span',{class:'medal-icon '+(def.diseno||'medalla')},def.sigla||'★'),medalRibbon(def),h('div',null,h('b',null,def.nombre||'Condecoración'),h('small',null,(m.fecha?fmt(m.fecha,true):'Fecha no registrada')+(m.motivo?' · '+m.motivo:''))));
+ const def=MEDAL_INDEX.get(m.medallaId)||{};
+ return h('div',{class:'medal-item'},h('span',{class:'medal-icon'},def.sigla||'★'),h('div',null,h('b',null,def.nombre||'Condecoración'),h('small',null,(m.fecha?fmt(m.fecha,true):'Fecha no registrada')+(m.motivo?' · '+m.motivo:''))));
 }
 function awardMedal(member){
  ensureMedallas(S);
@@ -1170,7 +1168,7 @@ function editMedal(m){
  editor(m?'Editar medalla':'Nueva medalla',f=>[
   f.text('nombre','Nombre',cur.nombre),f.text('sigla','Sigla corta (máx. 4)',cur.sigla),
   f.sel('nivel','Categoría',[['Honor','Honor'],['Servicio','Servicio'],['Mérito','Mérito'],['Campaña','Campaña'],['Especial','Especial']],cur.nivel),
-  f.sel('diseno','Presentación',[['medalla','Medalla'],['cinta','Cinta'],['mixto','Medalla + cinta']],cur.diseno),
+  
   f.text('descripcion','Descripción',cur.descripcion)
  ],v=>{
   if(!v.nombre||!v.sigla){toast('Nombre y sigla son obligatorios.');return false}
@@ -1178,13 +1176,23 @@ function editMedal(m){
  });
 }
 function viewMedallas(){
- const cards=S.medallas.map(m=>h('article',{class:'sheet medal-card both'},h('div',{class:'medal-art'},h('span',{class:'medal-icon '+(m.diseno||'medalla')},m.sigla),medalRibbon(m)),h('div',null,h('h3',null,m.nombre),h('p',{class:'hint'},m.nivel+' · '+(m.descripcion||'')),admin?editBtn(()=>editMedal(m)):null)));
- const awards=S.miembros.flatMap(member=>(member.medallas||[]).map(a=>({member,a}))).sort((x,y)=>String(y.a.fecha||'').localeCompare(String(x.a.fecha||'')));
- const recent=awards.slice(0,30).map(({member,a})=>h('div',{class:'sheet medal-award-row'},medallion(a),h('b',null,member.nick)));
- return [secHead('Medallas y condecoraciones','Diseño doble: medalla + cinta · Otorgamiento exclusivamente manual',admin?addBtn('Nueva medalla',()=>editMedal()):null),
- h('div',{class:'medal-summary'},h('b',null,S.medallas.length+' condecoraciones en catálogo'),h('span',null,awards.length+' otorgamientos registrados')),
+ const cards=S.medallas.map(m=>h('article',{class:'sheet medal-card'},h('span',{class:'medal-icon'},m.sigla||'★'),h('div',null,h('h3',null,m.nombre),h('p',{class:'hint'},m.nivel+' · '+(m.descripcion||'')),admin?editBtn(()=>editMedal(m)):null)));
+ let awardCount=0;const recent=[];
+ for(const member of S.miembros){
+  const medals=Array.isArray(member.medallas)?member.medallas:[];
+  awardCount+=medals.length;
+  for(const a of medals){
+   const item={member,a},date=String(a.fecha||'');
+   let i=recent.findIndex(x=>date>String(x.a.fecha||''));
+   if(i<0)i=recent.length;
+   if(i<30){recent.splice(i,0,item);if(recent.length>30)recent.pop();}
+  }
+ }
+ const rows=recent.map(({member,a})=>h('div',{class:'sheet medal-award-row'},medallion(a),h('b',null,member.nick)));
+ return [secHead('Medallas y condecoraciones','Catálogo y registro de otorgamientos · Concesión manual',admin?addBtn('Nueva medalla',()=>editMedal()):null),
+ h('div',{class:'medal-summary'},h('b',null,S.medallas.length+' condecoraciones en catálogo'),h('span',null,awardCount+' otorgamientos registrados')),
  h('div',{class:'medal-grid'},cards.length?cards:h('div',{class:'sheet empty'},'No hay medallas definidas.')),
- h('section',{class:'medal-awards'},h('h3',null,'Registro de condecoraciones otorgadas'),awards.length?h('div',{class:'medal-award-list'},recent):h('div',{class:'sheet empty'},'Todavía no hay condecoraciones otorgadas. Se conceden manualmente desde el expediente de cada integrante.'))];
+ h('section',{class:'medal-awards'},h('h3',null,'Registro de condecoraciones otorgadas'),awardCount?h('div',{class:'medal-award-list'},rows):h('div',{class:'sheet empty'},'Todavía no hay condecoraciones otorgadas. Se conceden manualmente desde el expediente de cada integrante.'))];
 }
 function viewRoster(){
   let list=[...S.miembros];
