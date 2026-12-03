@@ -599,6 +599,56 @@
     "Liderazgo"
    ],
    "merito": 0
+  },
+  {
+   "num": "4.4",
+   "codigo": "CLT",
+   "nombre": "Liderazgo Táctico",
+   "categoria": "Avanzado de combate",
+   "desc": "",
+   "obligatorio": false,
+   "unidades": [],
+   "merito": 0
+  },
+  {
+   "num": "4.5",
+   "codigo": "GL",
+   "nombre": "Lanzagranadas",
+   "categoria": "Avanzado de combate",
+   "desc": "",
+   "obligatorio": false,
+   "unidades": [],
+   "merito": 0
+  },
+  {
+   "num": "4.6",
+   "codigo": "K9",
+   "nombre": "Unidad canina",
+   "categoria": "Especializado",
+   "desc": "",
+   "obligatorio": false,
+   "unidades": [],
+   "merito": 0
+  },
+  {
+   "num": "4.7",
+   "codigo": "TC",
+   "nombre": "Tirador selecto",
+   "categoria": "Avanzado de combate",
+   "desc": "",
+   "obligatorio": false,
+   "unidades": [],
+   "merito": 0
+  },
+  {
+   "num": "5.5",
+   "codigo": "CI",
+   "nombre": "Curso Instructor",
+   "categoria": "Especializado",
+   "desc": "",
+   "obligatorio": false,
+   "unidades": [],
+   "merito": 0
   }
  ],
  "anuncios": [],
