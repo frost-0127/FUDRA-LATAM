@@ -1138,9 +1138,8 @@ function viewHome(){
 }
 
 let selId=null;
-const MEDAL_INDEX=new Map((S.medallas||[]).map(m=>[m.id,m]));
 function medallion(m){
- const def=MEDAL_INDEX.get(m.medallaId)||{};
+ const def=(S.medallas||[]).find(x=>x.id===m.medallaId)||{};
  return h('div',{class:'medal-item'},h('span',{class:'medal-icon'},def.sigla||'★'),h('div',null,h('b',null,def.nombre||'Condecoración'),h('small',null,(m.fecha?fmt(m.fecha,true):'Fecha no registrada')+(m.motivo?' · '+m.motivo:''))));
 }
 function awardMedal(member){
