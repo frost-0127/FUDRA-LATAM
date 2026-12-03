@@ -1355,7 +1355,17 @@ function discordImportModal(){
     h('button',{class:'btn ghost',onclick:close},'Cancelar'),
     (importBtn=h('button',{class:'btn primary',disabled:true,onclick:()=>{
       if(!parsed)return;
-      const ranks=S.rangos||[],courses=S.cursos||[],units=S.unidades||[];
+      const ranks=S.rangos||[];
+      const missingCourses=[
+        {num:'4.4',codigo:'CLT',nombre:'Liderazgo Táctico',categoria:'Avanzado de combate',desc:'',obligatorio:false,unidades:[],merito:0},
+        {num:'4.5',codigo:'GL',nombre:'Lanzagranadas',categoria:'Avanzado de combate',desc:'',obligatorio:false,unidades:[],merito:0},
+        {num:'4.6',codigo:'K9',nombre:'Unidad canina',categoria:'Especializado',desc:'',obligatorio:false,unidades:[],merito:0},
+        {num:'4.7',codigo:'TC',nombre:'Tirador selecto',categoria:'Avanzado de combate',desc:'',obligatorio:false,unidades:[],merito:0},
+        {num:'5.5',codigo:'CI',nombre:'Curso Instructor',categoria:'Especializado',desc:'',obligatorio:false,unidades:[],merito:0}
+      ];
+      S.cursos=S.cursos||[];
+      missingCourses.forEach(c=>{if(!S.cursos.some(x=>String(x.codigo).toUpperCase()===c.codigo))S.cursos.push(c)});
+      const courses=S.cursos,units=S.unidades||[];
       let added=0,updated=0;
       const countryNames=['MEXICO','MÉXICO','ARGENTINA','CHILE','COLOMBIA','PERU','PERÚ','BOLIVIA','ECUADOR','URUGUAY','PARAGUAY','VENEZUELA','GUATEMALA','HONDURAS','EL SALVADOR','NICARAGUA','COSTA RICA','PANAMA','PANAMÁ','REPUBLICA DOMINICANA','REPÚBLICA DOMINICANA'];
       const imported=parsed.map(x=>{
@@ -1374,7 +1384,7 @@ function discordImportModal(){
           if(codes.some(k=>k&&new RegExp('(?:^|[^A-Z0-9])'+k+'(?:[^A-Z0-9]|$)').test(all)))esp[c.nombre]='';
         });
         const country=countryNames.find(n=>all.includes(n));
-        const unit=x.roles.map(role=>units.find(u=>String(role).toUpperCase().includes(String(u.nombre).toUpperCase()))).find(Boolean);
+        const unit=null;
         const reserva=/(^|[^A-Z])RESERVA([^A-Z]|$)/.test(all);
         const old=S.miembros.find(m=>String(m.discordId||'')===x.discordId);
         const joined= x.joinedAt ? new Date(x.joinedAt) : null;
@@ -1382,7 +1392,7 @@ function discordImportModal(){
         return {...(old||{}),id:old?old.id:uid('u'),discordId:x.discordId,discordUsername:x.discordUsername||(old&&old.discordUsername)||'',nick:x.nick,
           estado:reserva?'Reserva':(old&&old.estado==='Reserva'?'Reserva':((old&&old.estado)||'Activo')),
           ingreso:(old&&old.ingreso)||joinedDate||null,rango:rank?ranks.indexOf(rank):(old?old.rango:ranks.length-1),
-          pais:country?country:((old&&old.pais)||''),unidadId:unit?unit.id:((old&&old.unidadId)||''),
+          pais:country?country:((old&&old.pais)||''),unidadId:'',
           misionesBase:old?(old.misionesBase||0):0,diasBase:old?(old.diasBase||0):0,
           esp:{...((old&&old.esp)||{}),...esp},discordRoles:x.roles
         };
