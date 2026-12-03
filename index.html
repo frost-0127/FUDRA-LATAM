@@ -1360,17 +1360,21 @@ function discordImportModal(){
       const countryNames=['MEXICO','MÉXICO','ARGENTINA','CHILE','COLOMBIA','PERU','PERÚ','BOLIVIA','ECUADOR','URUGUAY','PARAGUAY','VENEZUELA','GUATEMALA','HONDURAS','EL SALVADOR','NICARAGUA','COSTA RICA','PANAMA','PANAMÁ','REPUBLICA DOMINICANA','REPÚBLICA DOMINICANA'];
       const imported=parsed.map(x=>{
         const all=x.roles.join(' | ').toUpperCase();
+        const rankAliases={CPT:'CT'};
         const rank=ranks.find(r=>{
           const code=String(r.fudra.c||'').toUpperCase(),name=String(r.fudra.n||'').toUpperCase();
-          return (code&&new RegExp('(?:^|[^A-Z0-9])'+code+'(?:[^A-Z0-9]|$)').test(all))||(name&&all.includes(name));
+          const codes=[code,...Object.entries(rankAliases).filter(([,target])=>target===code).map(([source])=>source)];
+          return codes.some(k=>k&&new RegExp('(?:^|[^A-Z0-9])'+k+'(?:[^A-Z0-9]|$)').test(all))||(name&&all.includes(name));
         });
         const esp={};
+        const courseAliases={EXDE:'EOD',MG:'GMR'};
         courses.forEach(c=>{
           const code=String(c.codigo||'').toUpperCase();
-          if(code&&new RegExp('(?:^|[^A-Z0-9])'+code+'(?:[^A-Z0-9]|$)').test(all))esp[c.nombre]='';
+          const codes=[code,...Object.entries(courseAliases).filter(([,target])=>target===code).map(([source])=>source)];
+          if(codes.some(k=>k&&new RegExp('(?:^|[^A-Z0-9])'+k+'(?:[^A-Z0-9]|$)').test(all)))esp[c.nombre]='';
         });
         const country=countryNames.find(n=>all.includes(n));
-        const unit=units.find(u=>all.includes(String(u.nombre).toUpperCase()));
+        const unit=x.roles.map(role=>units.find(u=>String(role).toUpperCase().includes(String(u.nombre).toUpperCase()))).find(Boolean);
         const reserva=/(^|[^A-Z])RESERVA([^A-Z]|$)/.test(all);
         const old=S.miembros.find(m=>String(m.discordId||'')===x.discordId);
         const joined= x.joinedAt ? new Date(x.joinedAt) : null;
