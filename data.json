@@ -703,5 +703,47 @@
    "descripcion": "Unidad operativa FUDRA-LATAM.",
    "liderId": ""
   }
+ ],
+ "medallas": [
+  {
+   "id": "valor",
+   "nombre": "Medalla al Valor",
+   "sigla": "MV",
+   "nivel": "Honor",
+   "descripcion": "Reconocimiento por valor y entrega excepcional.",
+   "diseno": "medalla"
+  },
+  {
+   "id": "servicio",
+   "nombre": "Medalla al Servicio",
+   "sigla": "MS",
+   "nivel": "Servicio",
+   "descripcion": "Reconocimiento por servicio distinguido a FUDRA.",
+   "diseno": "cinta"
+  },
+  {
+   "id": "merito",
+   "nombre": "Medalla al Mérito",
+   "sigla": "MM",
+   "nivel": "Mérito",
+   "descripcion": "Reconocimiento por contribuciones sobresalientes.",
+   "diseno": "medalla"
+  },
+  {
+   "id": "campana",
+   "nombre": "Medalla de Campaña",
+   "sigla": "MC",
+   "nivel": "Campaña",
+   "descripcion": "Reconocimiento por participación destacada en campañas oficiales.",
+   "diseno": "cinta"
+  },
+  {
+   "id": "instructor",
+   "nombre": "Distintivo de Instructor",
+   "sigla": "DI",
+   "nivel": "Especial",
+   "descripcion": "Reconocimiento por formación e instrucción del personal.",
+   "diseno": "mixto"
+  }
  ]
 }
