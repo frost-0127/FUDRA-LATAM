@@ -207,6 +207,17 @@ table{border-collapse:collapse;width:100%}
 .frow{display:flex;gap:22px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
 .fsec h5{margin:0 0 8px;font:400 13px var(--f-type);letter-spacing:.12em;text-transform:uppercase;color:var(--brown);border-bottom:1px solid var(--line);padding-bottom:3px}
 .medal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.medal-card{display:flex;align-items:center;gap:14px}.medal-card h3{margin:0 0 5px}.medal-list{display:flex;flex-wrap:wrap;gap:10px}.medal-item{display:flex;align-items:center;gap:9px;padding:8px 11px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:5px}.medal-item small{display:block;color:var(--ink2);font-size:11px}.medal-icon{display:inline-grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;border:2px solid #c9a85b;background:linear-gradient(145deg,#f1d98b,#99712e);color:#382b12;font:800 12px var(--f-head);box-shadow:0 2px 5px #0004}.medal-icon.cinta{border-radius:4px 4px 12px 12px;background:linear-gradient(90deg,#9b3030 0 30%,#eee0b5 30% 70%,#294b36 70%);color:#17251a}.medal-icon.mixto{border-radius:50% 50% 8px 8px;background:linear-gradient(145deg,#d8d1ae,#6e7d53);color:#17251a}
+.medal-art{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.medal-ribbon{display:inline-flex;width:30px;height:42px;overflow:hidden;clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);border:1px solid #c9a85b;background:#294b36;box-shadow:0 2px 4px #0003}
+.medal-ribbon i{display:block;flex:1;border-right:1px solid #ffffff55}
+.medal-ribbon i:nth-child(2){background:#e6dfc7}
+.medal-item.both{gap:7px}
+.medal-summary{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;margin:10px 0;border:1px solid var(--line);background:rgba(255,255,255,.04);font:13px var(--f-type)}
+.medal-awards{margin-top:22px}.medal-awards h3{font:700 18px var(--f-head);margin:0 0 10px}
+.medal-award-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px}
+.medal-award-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px}
+.medal-award-row .medal-item{flex:1;min-width:0}
+
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tags span{background:var(--tag);border:1.5px solid var(--ink);padding:1px 9px;font:400 14px var(--f-type);text-transform:uppercase;transform:rotate(-.8deg)}
 .pr{margin-top:10px;font:400 13px var(--f-type)}
@@ -1117,9 +1128,12 @@ function viewHome(){
 }
 
 let selId=null;
+function medalRibbon(def){
+ return h('span',{class:'medal-ribbon','aria-hidden':'true'},h('i',null),h('i',null),h('i',null));
+}
 function medallion(m){
  const def=S.medallas.find(x=>x.id===m.medallaId)||{};
- return h('div',{class:'medal-item'},h('span',{class:'medal-icon '+(def.diseno||'medalla')},def.sigla||'★'),h('div',null,h('b',null,def.nombre||'Condecoración'),h('small',null,(m.fecha?fmt(m.fecha,true):'Fecha no registrada')+(m.motivo?' · '+m.motivo:''))));
+ return h('div',{class:'medal-item both'},h('span',{class:'medal-icon '+(def.diseno||'medalla')},def.sigla||'★'),medalRibbon(def),h('div',null,h('b',null,def.nombre||'Condecoración'),h('small',null,(m.fecha?fmt(m.fecha,true):'Fecha no registrada')+(m.motivo?' · '+m.motivo:''))));
 }
 function awardMedal(member){
  const opts=S.medallas.map(x=>[x.id,x.sigla+' · '+x.nombre]);
@@ -1146,8 +1160,13 @@ function editMedal(m){
  });
 }
 function viewMedallas(){
- const cards=S.medallas.map(m=>h('article',{class:'sheet medal-card'},h('span',{class:'medal-icon '+(m.diseno||'medalla')},m.sigla),h('div',null,h('h3',null,m.nombre),h('p',{class:'hint'},m.nivel+' · '+(m.descripcion||'')),admin?editBtn(()=>editMedal(m)):null)));
- return [secHead('Medallas y condecoraciones','Catálogo oficial · Otorgamiento manual',admin?addBtn('Nueva medalla',()=>editMedal()):null),h('div',{class:'medal-grid'},cards.length?cards:h('div',{class:'sheet empty'},'No hay medallas definidas.'))];
+ const cards=S.medallas.map(m=>h('article',{class:'sheet medal-card both'},h('div',{class:'medal-art'},h('span',{class:'medal-icon '+(m.diseno||'medalla')},m.sigla),medalRibbon(m)),h('div',null,h('h3',null,m.nombre),h('p',{class:'hint'},m.nivel+' · '+(m.descripcion||'')),admin?editBtn(()=>editMedal(m)):null)));
+ const awards=S.miembros.flatMap(member=>(member.medallas||[]).map(a=>({member,a}))).sort((x,y)=>String(y.a.fecha||'').localeCompare(String(x.a.fecha||'')));
+ const recent=awards.slice(0,30).map(({member,a})=>h('div',{class:'sheet medal-award-row'},medallion(a),h('b',null,member.nick)));
+ return [secHead('Medallas y condecoraciones','Diseño doble: medalla + cinta · Otorgamiento exclusivamente manual',admin?addBtn('Nueva medalla',()=>editMedal()):null),
+ h('div',{class:'medal-summary'},h('b',null,S.medallas.length+' condecoraciones en catálogo'),h('span',null,awards.length+' otorgamientos registrados')),
+ h('div',{class:'medal-grid'},cards.length?cards:h('div',{class:'sheet empty'},'No hay medallas definidas.')),
+ h('section',{class:'medal-awards'},h('h3',null,'Registro de condecoraciones otorgadas'),awards.length?h('div',{class:'medal-award-list'},recent):h('div',{class:'sheet empty'},'Todavía no hay condecoraciones otorgadas. Se conceden manualmente desde el expediente de cada integrante.'))];
 }
 function viewRoster(){
   let list=[...S.miembros];
