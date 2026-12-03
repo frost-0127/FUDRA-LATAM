@@ -1335,7 +1335,7 @@ function discordImportModal(){
           if(!x||typeof x!=='object')continue;
           const id=String(x.id||x.discordId||x.userId||x.user_id||'').trim();
           const username=String(x.username||x.user||'').trim();
-          const nick=String(x.displayName||x.display_name||x.nickname||x.globalName||x.global_name||x.serverNickname||username).trim();
+          const nick=String(x.displayName||x.display_name||x.nickname||x.globalName||x.global_name||x.serverNickname||username).replace(/\\s*\\[[^\\]]*\\]\\s*/g,' ').replace(/\\s+/g,' ').trim();
           const roles=Array.isArray(x.roles)?x.roles.map(v=>typeof v==='string'?v:String(v&&v.name||'')).filter(Boolean):String(x.roles||'').split(/[;,|\n]/).map(v=>v.trim()).filter(Boolean);
           if(!id||!nick){invalid++;continue}
           if(seen.has(id)){duplicates++;continue}
