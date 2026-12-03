@@ -711,7 +711,8 @@
    "sigla": "MV",
    "nivel": "Honor",
    "descripcion": "Reconocimiento por valor y entrega excepcional.",
-   "diseno": "medalla"
+   "diseno": "medalla",
+   "imagen": "assets/medallas/medalla-al-valor.png"
   },
   {
    "id": "servicio",
@@ -719,7 +720,8 @@
    "sigla": "MS",
    "nivel": "Servicio",
    "descripcion": "Reconocimiento por servicio distinguido a FUDRA.",
-   "diseno": "cinta"
+   "diseno": "cinta",
+   "imagen": "assets/medallas/medalla-al-servicio.png"
   },
   {
    "id": "merito",
@@ -727,7 +729,8 @@
    "sigla": "MM",
    "nivel": "Mérito",
    "descripcion": "Reconocimiento por contribuciones sobresalientes.",
-   "diseno": "medalla"
+   "diseno": "medalla",
+   "imagen": "assets/medallas/medalla-al-merito.png"
   },
   {
    "id": "campana",
@@ -735,7 +738,8 @@
    "sigla": "MC",
    "nivel": "Campaña",
    "descripcion": "Reconocimiento por participación destacada en campañas oficiales.",
-   "diseno": "cinta"
+   "diseno": "cinta",
+   "imagen": "assets/medallas/medalla-de-campana.png"
   },
   {
    "id": "instructor",
@@ -743,7 +747,8 @@
    "sigla": "DI",
    "nivel": "Especial",
    "descripcion": "Reconocimiento por formación e instrucción del personal.",
-   "diseno": "mixto"
+   "diseno": "mixto",
+   "imagen": "assets/medallas/distintivo-de-instructor.png"
   }
  ]
 }
