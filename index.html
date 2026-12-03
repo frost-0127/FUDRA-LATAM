@@ -702,7 +702,12 @@ function ensureMedallas(d){
   {id:'instructor',nombre:'Distintivo de Instructor',sigla:'DI',nivel:'Especial',descripcion:'Reconocimiento por formación e instrucción del personal.',diseno:'mixto',imagen:'assets/medallas/distintivo-de-instructor.png'}
  ];
  const medalImages={valor:'assets/medallas/medalla-al-valor.png',servicio:'assets/medallas/medalla-al-servicio.png',merito:'assets/medallas/medalla-al-merito.png',campana:'assets/medallas/medalla-de-campana.png',instructor:'assets/medallas/distintivo-de-instructor.png'};
- d.medallas.forEach(x=>{if(!x.id)x.id=uid('med');if(!x.imagen&&medalImages[x.id])x.imagen=medalImages[x.id];});
+ const medalKeys={MV:'valor',MS:'servicio',MM:'merito',MC:'campana',DI:'instructor'};
+ d.medallas.forEach(x=>{
+  if(!x.id)x.id=uid('med');
+  const key=medalImages[x.id]?x.id:(medalKeys[String(x.sigla||'').toUpperCase()]||'');
+  if(key)x.imagen=medalImages[key];
+ });
 }
 ensureMedallas(S);
 
