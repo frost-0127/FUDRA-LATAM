@@ -686,14 +686,24 @@ const S=JSON.parse($('app-data').textContent);
 const CHECKS_DEF=['Técnicas de disparo','Comunicación por radio básica','Equipamiento','Formaciones','Orientación terrestre','Evaluación'];
 function ensureRecluta(d){if(!d||!Array.isArray(d.rangos))return;d.rangos=d.rangos.slice(0,13)}
 ensureRecluta(S);
-if(!Array.isArray(S.medallas))S.medallas=[
- {id:'valor',nombre:'Medalla al Valor',sigla:'MV',nivel:'Honor',descripcion:'Reconocimiento por valor y entrega excepcional.',diseno:'medalla'},
- {id:'servicio',nombre:'Medalla al Servicio',sigla:'MS',nivel:'Servicio',descripcion:'Reconocimiento por servicio distinguido a FUDRA.',diseno:'cinta'},
- {id:'merito',nombre:'Medalla al Mérito',sigla:'MM',nivel:'Mérito',descripcion:'Reconocimiento por contribuciones sobresalientes.',diseno:'medalla'},
- {id:'campana',nombre:'Medalla de Campaña',sigla:'MC',nivel:'Campaña',descripcion:'Reconocimiento por participación destacada en campañas oficiales.',diseno:'cinta'},
- {id:'instructor',nombre:'Distintivo de Instructor',sigla:'DI',nivel:'Especial',descripcion:'Reconocimiento por formación e instrucción del personal.',diseno:'mixto'}
-];
-S.medallas.forEach(x=>{if(!x.id)x.id=uid('med');});
+function ensureMedallas(d){
+ if(!Array.isArray(d.medallas))d.medallas=[
+  {id:'valor',nombre:'Medalla al Valor',sigla:'MV',nivel:'Honor',descripcion:'Reconocimiento por valor y entrega excepcional.',diseno:'medalla'},
+  {id:'servicio',nombre:'Medalla al Servicio',sigla:'MS',nivel:'Servicio',descripcion:'Reconocimiento por servicio distinguido a FUDRA.',diseno:'cinta'},
+  {id:'merito',nombre:'Medalla al Mérito',sigla:'MM',nivel:'Mérito',descripcion:'Reconocimiento por contribuciones sobresalientes.',diseno:'medalla'},
+  {id:'campana',nombre:'Medalla de Campaña',sigla:'MC',nivel:'Campaña',descripcion:'Reconocimiento por participación destacada en campañas oficiales.',diseno:'cinta'},
+  {id:'instructor',nombre:'Distintivo de Instructor',sigla:'DI',nivel:'Especial',descripcion:'Reconocimiento por formación e instrucción del personal.',diseno:'mixto'}
+ ];
+ if(!d.medallas.length)d.medallas=[
+  {id:'valor',nombre:'Medalla al Valor',sigla:'MV',nivel:'Honor',descripcion:'Reconocimiento por valor y entrega excepcional.',diseno:'medalla'},
+  {id:'servicio',nombre:'Medalla al Servicio',sigla:'MS',nivel:'Servicio',descripcion:'Reconocimiento por servicio distinguido a FUDRA.',diseno:'cinta'},
+  {id:'merito',nombre:'Medalla al Mérito',sigla:'MM',nivel:'Mérito',descripcion:'Reconocimiento por contribuciones sobresalientes.',diseno:'medalla'},
+  {id:'campana',nombre:'Medalla de Campaña',sigla:'MC',nivel:'Campaña',descripcion:'Reconocimiento por participación destacada en campañas oficiales.',diseno:'cinta'},
+  {id:'instructor',nombre:'Distintivo de Instructor',sigla:'DI',nivel:'Especial',descripcion:'Reconocimiento por formación e instrucción del personal.',diseno:'mixto'}
+ ];
+ d.medallas.forEach(x=>{if(!x.id)x.id=uid('med');});
+}
+ensureMedallas(S);
 
 let ORIG=JSON.stringify(S);
 if(!S.grupos) S.grupos={1:'Formación FUDRA',2:'Aviación y pilotaje'};
@@ -1136,6 +1146,7 @@ function medallion(m){
  return h('div',{class:'medal-item both'},h('span',{class:'medal-icon '+(def.diseno||'medalla')},def.sigla||'★'),medalRibbon(def),h('div',null,h('b',null,def.nombre||'Condecoración'),h('small',null,(m.fecha?fmt(m.fecha,true):'Fecha no registrada')+(m.motivo?' · '+m.motivo:''))));
 }
 function awardMedal(member){
+ ensureMedallas(S);
  const opts=S.medallas.map(x=>[x.id,x.sigla+' · '+x.nombre]);
  if(!opts.length){toast('Primero crea una medalla en el catálogo.');return}
  const f=F();
@@ -1545,7 +1556,7 @@ showIntro();
     if(!/^https?:$/.test(location.protocol))return;
     const r=await fetch('data.json',{cache:'no-store'});if(!r.ok)return;
     const d=await r.json();if(!d||!d.rangos||!d.settings||dirty||fbLoaded)return;
-    Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,d);ensureRecluta(S);if(!S.grupos)S.grupos={1:'Formación FUDRA',2:'Aviación y pilotaje'};
+    Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,d);ensureRecluta(S);ensureMedallas(S);if(!S.grupos)S.grupos={1:'Formación FUDRA',2:'Aviación y pilotaje'};
     ORIG=JSON.stringify(S);render();
   }catch(e){}
 })();
