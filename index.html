@@ -206,6 +206,7 @@ table{border-collapse:collapse;width:100%}
 .fsec{margin-top:20px}
 .frow{display:flex;gap:22px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
 .fsec h5{margin:0 0 8px;font:400 13px var(--f-type);letter-spacing:.12em;text-transform:uppercase;color:var(--brown);border-bottom:1px solid var(--line);padding-bottom:3px}
+.medal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.medal-card{display:flex;align-items:center;gap:14px}.medal-card h3{margin:0 0 5px}.medal-list{display:flex;flex-wrap:wrap;gap:10px}.medal-item{display:flex;align-items:center;gap:9px;padding:8px 11px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:5px}.medal-item small{display:block;color:var(--ink2);font-size:11px}.medal-icon{display:inline-grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;border:2px solid #c9a85b;background:linear-gradient(145deg,#f1d98b,#99712e);color:#382b12;font:800 12px var(--f-head);box-shadow:0 2px 5px #0004}.medal-icon.cinta{border-radius:4px 4px 12px 12px;background:linear-gradient(90deg,#9b3030 0 30%,#eee0b5 30% 70%,#294b36 70%);color:#17251a}.medal-icon.mixto{border-radius:50% 50% 8px 8px;background:linear-gradient(145deg,#d8d1ae,#6e7d53);color:#17251a}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .tags span{background:var(--tag);border:1.5px solid var(--ink);padding:1px 9px;font:400 14px var(--f-type);text-transform:uppercase;transform:rotate(-.8deg)}
 .pr{margin-top:10px;font:400 13px var(--f-type)}
@@ -674,6 +675,15 @@ const S=JSON.parse($('app-data').textContent);
 const CHECKS_DEF=['Técnicas de disparo','Comunicación por radio básica','Equipamiento','Formaciones','Orientación terrestre','Evaluación'];
 function ensureRecluta(d){if(!d||!Array.isArray(d.rangos))return;d.rangos=d.rangos.slice(0,13)}
 ensureRecluta(S);
+if(!Array.isArray(S.medallas))S.medallas=[
+ {id:'valor',nombre:'Medalla al Valor',sigla:'MV',nivel:'Honor',descripcion:'Reconocimiento por valor y entrega excepcional.',diseno:'medalla'},
+ {id:'servicio',nombre:'Medalla al Servicio',sigla:'MS',nivel:'Servicio',descripcion:'Reconocimiento por servicio distinguido a FUDRA.',diseno:'cinta'},
+ {id:'merito',nombre:'Medalla al Mérito',sigla:'MM',nivel:'Mérito',descripcion:'Reconocimiento por contribuciones sobresalientes.',diseno:'medalla'},
+ {id:'campana',nombre:'Medalla de Campaña',sigla:'MC',nivel:'Campaña',descripcion:'Reconocimiento por participación destacada en campañas oficiales.',diseno:'cinta'},
+ {id:'instructor',nombre:'Distintivo de Instructor',sigla:'DI',nivel:'Especial',descripcion:'Reconocimiento por formación e instrucción del personal.',diseno:'mixto'}
+];
+S.medallas.forEach(x=>{if(!x.id)x.id=uid('med');});
+
 let ORIG=JSON.stringify(S);
 if(!S.grupos) S.grupos={1:'Formación FUDRA',2:'Aviación y pilotaje'};
 let admin=false, canEdit=false, loggedIn=false, dirty=0, artifact=null, downloads=null, filt={q:'',estado:'Activo'}, cq='';
@@ -1107,6 +1117,38 @@ function viewHome(){
 }
 
 let selId=null;
+function medallion(m){
+ const def=S.medallas.find(x=>x.id===m.medallaId)||{};
+ return h('div',{class:'medal-item'},h('span',{class:'medal-icon '+(def.diseno||'medalla')},def.sigla||'★'),h('div',null,h('b',null,def.nombre||'Condecoración'),h('small',null,(m.fecha?fmt(m.fecha,true):'Fecha no registrada')+(m.motivo?' · '+m.motivo:''))));
+}
+function awardMedal(member){
+ const opts=S.medallas.map(x=>[x.id,x.sigla+' · '+x.nombre]);
+ if(!opts.length){toast('Primero crea una medalla en el catálogo.');return}
+ editor('Otorgar condecoración a '+member.nick,f=>[
+  f.sel('medallaId','Medalla',opts,opts[0][0]),
+  f.date('fecha','Fecha de otorgamiento',new Date().toISOString().slice(0,10)),
+  f.text('motivo','Motivo / mérito reconocido','')
+ ],v=>{
+  if(!v.medallaId)return false;
+  mutate(()=>{member.medallas=member.medallas||[];member.medallas.push({id:uid('otg'),medallaId:v.medallaId,fecha:v.fecha||null,motivo:v.motivo||'',otorgadaPor:fbUser&&fbUser.email||'Administrador'})},'Condecoración otorgada (falta publicar)');
+ });
+}
+function editMedal(m){
+ const cur=m||{nombre:'',sigla:'',nivel:'Honor',descripcion:'',diseno:'medalla'};
+ editor(m?'Editar medalla':'Nueva medalla',f=>[
+  f.text('nombre','Nombre',cur.nombre),f.text('sigla','Sigla corta (máx. 4)',cur.sigla),
+  f.sel('nivel','Categoría',[['Honor','Honor'],['Servicio','Servicio'],['Mérito','Mérito'],['Campaña','Campaña'],['Especial','Especial']],cur.nivel),
+  f.sel('diseno','Presentación',[['medalla','Medalla'],['cinta','Cinta'],['mixto','Medalla + cinta']],cur.diseno),
+  f.text('descripcion','Descripción',cur.descripcion)
+ ],v=>{
+  if(!v.nombre||!v.sigla){toast('Nombre y sigla son obligatorios.');return false}
+  mutate(()=>{if(m)Object.assign(m,v);else S.medallas.push({...v,id:uid('med')})},'Catálogo de medallas actualizado (falta publicar)');
+ });
+}
+function viewMedallas(){
+ const cards=S.medallas.map(m=>h('article',{class:'sheet medal-card'},h('span',{class:'medal-icon '+(m.diseno||'medalla')},m.sigla),h('div',null,h('h3',null,m.nombre),h('p',{class:'hint'},m.nivel+' · '+(m.descripcion||'')),admin?editBtn(()=>editMedal(m)):null)));
+ return [secHead('Medallas y condecoraciones','Catálogo oficial · Otorgamiento manual',admin?addBtn('Nueva medalla',()=>editMedal()):null),h('div',{class:'medal-grid'},cards.length?cards:h('div',{class:'sheet empty'},'No hay medallas definidas.'))];
+}
 function viewRoster(){
   let list=[...S.miembros];
   if(filt.estado)list=list.filter(m=>m.estado===filt.estado);
@@ -1146,6 +1188,7 @@ function fileSheet(m){
         h('span',{class:'stampbox '+(m.estado==='Activo'?'':'off')},m.estado),
         admin?h('div',{class:'pbtns'},h('button',{class:'btn small',onclick:()=>pickPhoto(m)},m.foto?'Cambiar foto':'Subir foto'),m.foto?h('button',{class:'btn small',onclick:()=>mutate(()=>{delete m.foto},'Foto quitada (falta publicar)')},'Quitar foto'):null):null),
       h('table',{class:'dt'},h('tbody',null,row('Nick',m.nick),row('Grado',ri.name),row('Fecha de ingreso',fmt(m.ingreso,true)),row('País',m.pais||'—'),row('Permanencia',(di||0)+' días'),row('Misiones oficiales',mis)))),
+    h('div',{class:'fsec'},h('h5',null,'Medallas y condecoraciones · '+(m.medallas||[]).length),h('div',{class:'medal-list'},(m.medallas||[]).map(medallion)),admin?h('button',{class:'btn small primary',onclick:()=>awardMedal(m)},'Otorgar medalla'):null),
     esp.length?h('div',{class:'fsec'},h('h5',null,'Formación aprobada · '+esp.length+' cursos'),h('div',{class:'tags'},esp.map(([e,d])=>h('span',null,e+(d?' · '+fmt(d):''))))):null ,
     h('div',{class:'fsec'},h('h5',null,'Mérito formativo'),h('p',{class:'hint'},advancedDone+' cursos avanzados aprobados · '+merit+' puntos de mérito acumulados. Cada curso aporta los puntos configurados en el catálogo.')),
     specialDone.length?h('div',{class:'fsec'},h('h5',null,'Habilitaciones especializadas'),h('div',{class:'tags'},specialDone.flatMap(c=>c.unidades||[]).map(x=>h('span',{class:'chip'},x)))):null,
@@ -1409,7 +1452,7 @@ function discordImportModal(){
 }
 
 /* ---------- shell ---------- */
-const VIEWS={inicio:['Inicio',viewHome],personal:['Personal',viewRoster],unidades:['Unidades',viewUnidades],grados:['Grados',viewGrados],cursos:['Cursos',viewCursos],misiones:['Misiones',viewMisiones],docs:['Documentos',viewDocs]};
+const VIEWS={inicio:['Inicio',viewHome],personal:['Personal',viewRoster],medallas:['Medallas',viewMedallas],unidades:['Unidades',viewUnidades],grados:['Grados',viewGrados],cursos:['Cursos',viewCursos],misiones:['Misiones',viewMisiones],docs:['Documentos',viewDocs]};
 function route(){const k=(location.hash||'').replace('#','');return VIEWS[k]?k:'inicio'}
 function render(){
   const root=$('app'),k=route(),s=S.settings;
