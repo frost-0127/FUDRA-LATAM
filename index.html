@@ -1368,7 +1368,7 @@ function academySave(next,msg){
 function academyEnsure(d){
  if(Array.isArray(d.cursos))return d;
  const legacy=[d.intro,d.destino,(d.pasos||[]).join('\n'),(d.reglas||[]).join('\n')].filter(Boolean).join('\n\n');
- return {titulo:'Academia FUDRA',intro:'Centro de formación interna de FUDRA. Consulta los cursos y sus lecciones.',cursos:[],materialAnterior:legacy};
+ return {titulo:'Academia FUDRA',intro:'Centro de formación interna de FUDRA. Consulta los cursos y sus lecciones.',cursos:legacy?[{id:'legacy-docs',nombre:'Material anterior',categoria:'Archivo',nivel:'General',descripcion:'Contenido que estaba guardado en la sección Documentos antes de convertirse en Academia.',lecciones:[{id:'legacy-instructions',titulo:'Instrucciones anteriores',contenido:legacy}]}]:[]};
 }
 function academyEditCourse(course){
  const fresh=!course,cur=course||{id:uid('ac'),nombre:'',categoria:'Inducción',nivel:'Básico',descripcion:'',lecciones:[]};
