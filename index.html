@@ -1462,7 +1462,7 @@ function viewDocs(){
    if(busy)return;busy=true;msg.textContent='';
    try{
     if(!(window.crypto&&crypto.subtle)){msg.textContent='Este navegador no permite abrir la sección.';return}
-    if(!S.docs){msg.textContent='La Academia aún no está configurada. Un administrador debe crearla.';return}
+    if(!S.docs||!S.docs.s||!S.docs.i||!S.docs.c){msg.textContent='La Academia aún no está configurada. Un administrador debe crearla con el botón «Crear Academia».';return}
     const d=await decDoc(S.docs,p.value);docKey=p.value;docData=academyEnsure(d);academyOpenLesson=null;paper('flip');render();
    }catch(e){await new Promise(r=>setTimeout(r,700));msg.textContent='Clave incorrecta.'}
    finally{busy=false}
