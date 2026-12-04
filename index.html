@@ -1204,8 +1204,15 @@ function editMedal(m){
   mutate(()=>{if(m)Object.assign(m,v);else S.medallas.push({...v,id:uid('med')})},'Medalla guardada en el catálogo (falta publicar los cambios)');
  });
 }
+
+function deleteMedal(m){
+ const uses=(S.miembros||[]).reduce((n,member)=>n+(Array.isArray(member.medallas)?member.medallas.filter(a=>a.medallaId===m.id).length:0),0);
+ if(uses){toast('No se puede eliminar: esta medalla ya fue otorgada '+uses+' vez/veces. Retira primero esos otorgamientos del expediente correspondiente.');return}
+ mutate(()=>{S.medallas=S.medallas.filter(x=>x.id!==m.id)},'Medalla eliminada del catálogo (falta publicar los cambios)');
+}
+
 function viewMedallas(){
- const cards=S.medallas.map(m=>h('article',{class:'sheet medal-card'},m.imagen?h('img',{class:'medal-image',src:m.imagen,alt:m.nombre}):h('span',{class:'medal-icon'},m.sigla||'★'),h('div',null,h('h3',null,m.nombre),h('p',{class:'hint'},m.nivel+' · '+(m.descripcion||'')),admin?editBtn(()=>editMedal(m)):null)));
+ const cards=S.medallas.map(m=>h('article',{class:'sheet medal-card'},m.imagen?h('img',{class:'medal-image',src:m.imagen,alt:m.nombre}):h('span',{class:'medal-icon'},m.sigla||'★'),h('div',null,h('h3',null,m.nombre),h('p',{class:'hint'},m.nivel+' · '+(m.descripcion||'')),admin?h('div',{class:'chips'},editBtn(()=>editMedal(m)),delBtn(()=>deleteMedal(m))):null)));
  let awardCount=0;const recent=[];
  for(const member of S.miembros){
   const medals=Array.isArray(member.medallas)?member.medallas:[];
