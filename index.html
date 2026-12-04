@@ -1431,10 +1431,10 @@ function editDocs(mode){
  const reset=mode===true,changePass=mode==='password',d=reset?{titulo:'Academia FUDRA',intro:'Bienvenido a la Academia FUDRA. Aquí encontrarás cursos, manuales y lecciones de formación interna.',cursos:[]}:academyEnsure(docData||{});
  editor(reset?'Configurar Academia FUDRA':changePass?'Cambiar clave de acceso':'Editar portada de la Academia',f=>[
   ...(!changePass?[f.text('titulo','Nombre de la sección',d.titulo||'Academia FUDRA'),f.area('intro','Presentación',d.intro||'')]:[]),
-  f.text('clave',reset?'Clave de acceso (mínimo 10 caracteres)':'Nueva clave (mínimo 10 caracteres)','','password')
+  f.text('clave',reset?'Clave de acceso (exactamente 4 caracteres)':'Nueva clave (exactamente 4 caracteres)','','password')
  ],v=>{
   const key=v.clave||(reset?'':docKey);
-  if((reset||changePass)&&(!key||key.length<10)){toast('La clave debe tener al menos 10 caracteres.');return false}
+  if((reset||changePass)&&(!key||key.length!==4)){toast('La clave debe tener exactamente 4 caracteres.');return false}
   if(!key){toast('No hay una clave activa. Configura la Academia de nuevo.');return false}
   const obj=changePass?d:{...d,titulo:v.titulo||'Academia FUDRA',intro:v.intro||''};
   encDoc(obj,key).then(pack=>mutate(()=>{S.docs=pack;docKey=key;docData=obj},reset?'Academia creada y cifrada (falta publicar)':changePass?'Clave actualizada (falta publicar)':'Portada actualizada (falta publicar)')).catch(()=>toast('No se pudo cifrar la Academia.'));
