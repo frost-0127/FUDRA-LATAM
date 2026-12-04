@@ -206,7 +206,7 @@ table{border-collapse:collapse;width:100%}
 .fsec{margin-top:20px}
 .frow{display:flex;gap:22px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
 .fsec h5{margin:0 0 8px;font:400 13px var(--f-type);letter-spacing:.12em;text-transform:uppercase;color:var(--brown);border-bottom:1px solid var(--line);padding-bottom:3px}
-.medal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.medal-card{display:flex;align-items:center;gap:14px}.medal-image{width:76px;height:76px;object-fit:contain;flex:none;filter:drop-shadow(0 3px 5px #0008)}.medal-item .medal-image{width:48px;height:48px}.medal-card h3{margin:0 0 5px}.medal-list{display:flex;flex-wrap:wrap;gap:10px}.medal-item{display:flex;align-items:center;gap:9px;padding:8px 11px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:5px}.medal-item small{display:block;color:var(--ink2);font-size:11px}.medal-icon{display:inline-grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;border:2px solid #c9a85b;background:linear-gradient(145deg,#f1d98b,#99712e);color:#382b12;font:800 12px var(--f-head);box-shadow:0 2px 5px #0004}.medal-icon.cinta{border-radius:4px 4px 12px 12px;background:linear-gradient(90deg,#9b3030 0 30%,#eee0b5 30% 70%,#294b36 70%);color:#17251a}.medal-icon.mixto{border-radius:50% 50% 8px 8px;background:linear-gradient(145deg,#d8d1ae,#6e7d53);color:#17251a}
+.medal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.medal-card{display:flex;align-items:center;gap:14px}.medal-image{width:88px;height:88px;object-fit:contain;object-position:center;flex:none;background:transparent;border-radius:50%;filter:drop-shadow(0 3px 6px #0009)}.medal-item .medal-image{width:52px;height:52px}.medal-card h3{margin:0 0 5px}.medal-list{display:flex;flex-wrap:wrap;gap:10px}.medal-item{display:flex;align-items:center;gap:9px;padding:8px 11px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:5px}.medal-item small{display:block;color:var(--ink2);font-size:11px}.medal-icon{display:inline-grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;border:2px solid #c9a85b;background:linear-gradient(145deg,#f1d98b,#99712e);color:#382b12;font:800 12px var(--f-head);box-shadow:0 2px 5px #0004}.medal-icon.cinta{border-radius:4px 4px 12px 12px;background:linear-gradient(90deg,#9b3030 0 30%,#eee0b5 30% 70%,#294b36 70%);color:#17251a}.medal-icon.mixto{border-radius:50% 50% 8px 8px;background:linear-gradient(145deg,#d8d1ae,#6e7d53);color:#17251a}
 .medal-art{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .medal-ribbon{display:inline-flex;width:30px;height:42px;overflow:hidden;clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);border:1px solid #c9a85b;background:#294b36;box-shadow:0 2px 4px #0003}
 .medal-ribbon i{display:block;flex:1;border-right:1px solid #ffffff55}
@@ -701,12 +701,25 @@ function ensureMedallas(d){
   {id:'campana',nombre:'Medalla de Campaña',sigla:'MC',nivel:'Campaña',descripcion:'Reconocimiento por participación destacada en campañas oficiales.',diseno:'cinta',imagen:'assets/medallas/medalla-de-campana.png'},
   {id:'instructor',nombre:'Distintivo de Instructor',sigla:'DI',nivel:'Especial',descripcion:'Reconocimiento por formación e instrucción del personal.',diseno:'mixto',imagen:'assets/medallas/distintivo-de-instructor.png'}
  ];
- const medalImages={valor:'assets/medallas/medalla-al-valor.png',servicio:'assets/medallas/medalla-al-servicio.png',merito:'assets/medallas/medalla-al-merito.png',campana:'assets/medallas/medalla-de-campana.png',instructor:'assets/medallas/distintivo-de-instructor.png'};
- const medalKeys={MV:'valor',MS:'servicio',MM:'merito',MC:'campana',DI:'instructor'};
- d.medallas.forEach(x=>{
-  if(!x.id)x.id=uid('med');
-  const key=medalImages[x.id]?x.id:(medalKeys[String(x.sigla||'').toUpperCase()]||'');
-  if(key)x.imagen=medalImages[key];
+ const medalImages={
+  valor:'01-medalla-al-valor.png',servicio:'02-medalla-al-servicio.png',merito:'03-medalla-al-merito.png',campana:'04-medalla-de-campana.png',instructor:'05-distintivo-de-instructor.png',liderazgo:'06-medalla-al-liderazgo.png',lealtad:'07-medalla-a-la-lealtad.png',academica:'08-excelencia-academica.png',operaciones:'09-operaciones-especiales.png',institucional:'10-merito-institucional.png'
+ };
+ const medalDefaults=[
+  {id:'valor',nombre:'Medalla al Valor',sigla:'MV',nivel:'Honor',descripcion:'Reconocimiento por valor y entrega excepcional.'},
+  {id:'servicio',nombre:'Medalla al Servicio',sigla:'MS',nivel:'Servicio',descripcion:'Reconocimiento por servicio distinguido a FUDRA.'},
+  {id:'merito',nombre:'Medalla al Mérito',sigla:'MM',nivel:'Mérito',descripcion:'Reconocimiento por contribuciones sobresalientes.'},
+  {id:'campana',nombre:'Medalla de Campaña',sigla:'MC',nivel:'Campaña',descripcion:'Reconocimiento por participación destacada en campañas oficiales.'},
+  {id:'instructor',nombre:'Distintivo de Instructor',sigla:'DI',nivel:'Especial',descripcion:'Reconocimiento por formación e instrucción del personal.'},
+  {id:'liderazgo',nombre:'Medalla al Liderazgo',sigla:'ML',nivel:'Liderazgo',descripcion:'Por liderazgo ejemplar y dirección eficaz del personal.'},
+  {id:'lealtad',nombre:'Medalla a la Lealtad',sigla:'MLT',nivel:'Servicio',descripcion:'Por compromiso, lealtad y compañerismo con FUDRA.'},
+  {id:'academica',nombre:'Medalla a la Excelencia Académica',sigla:'EA',nivel:'Formación',descripcion:'Por resultados sobresalientes en formación y capacitación.'},
+  {id:'operaciones',nombre:'Medalla de Operaciones Especiales',sigla:'OE',nivel:'Operaciones',descripcion:'Por desempeño destacado en operaciones especiales.'},
+  {id:'institucional',nombre:'Medalla al Mérito Institucional',sigla:'MI',nivel:'Institucional',descripcion:'Por contribuciones excepcionales al crecimiento de FUDRA.'}
+ ];
+ medalDefaults.forEach(def=>{
+  let item=d.medallas.find(x=>x.id===def.id);
+  if(!item){item={...def,diseno:'medalla'};d.medallas.push(item);}
+  item.imagen='assets/medallas/'+medalImages[def.id];
  });
 }
 ensureMedallas(S);
