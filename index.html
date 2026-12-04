@@ -321,6 +321,22 @@ table{border-collapse:collapse;width:100%}
 .lock h3{font-size:24px;color:var(--brown)}
 .lock p{margin:0}
 .lock .stampbox{align-self:flex-end;position:absolute;top:14px;right:16px;font-size:18px}
+
+.academy-hero{margin-bottom:18px}
+.academy-toolbar{align-items:center;justify-content:flex-end;margin:12px 0 20px}
+.academy-course{padding:22px;margin:16px 0}
+.academy-course-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px}
+.academy-course-head h3{margin:5px 0;font-size:24px}
+.academy-course-head p{margin:4px 0;color:var(--ink2)}
+.academy-lessons{display:grid;gap:10px;margin:18px 0}
+.academy-lesson{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:14px}
+.academy-lesson-main{display:flex;align-items:flex-start;gap:12px;min-width:0}
+.academy-lesson h4{margin:0 0 4px}.academy-lesson p{margin:0}
+.academy-reading{padding:26px;margin:16px 0}
+.academy-reading h3{font-size:28px;margin:20px 0}
+.academy-content{white-space:pre-wrap;line-height:1.8}
+.academy-toolbar .muted{margin-right:auto}
+@media(max-width:650px){.academy-course-head,.academy-lesson{flex-direction:column;align-items:stretch}.academy-toolbar{justify-content:flex-start}.academy-toolbar .muted{width:100%}}
 .docs{padding:28px}.docs.clip{padding-top:42px}
 .docs h3{font-size:clamp(22px,3.4vw,30px);color:var(--brown)}
 .docs .tsecret{color:var(--stamp)}
@@ -1344,54 +1360,86 @@ function viewMisiones(){
 }
 
 
+let academyOpenLesson=null;
+function academySave(next,msg){
+ if(!docKey){toast('Abre la Academia con su clave antes de guardar.');return}
+ encDoc(next,docKey).then(pack=>mutate(()=>{S.docs=pack;docData=next},msg||'Academia actualizada y cifrada (falta publicar)')).catch(()=>toast('No se pudo cifrar el contenido.'));
+}
+function academyEnsure(d){
+ if(Array.isArray(d.cursos))return d;
+ const legacy=[d.intro,d.destino,(d.pasos||[]).join('\n'),(d.reglas||[]).join('\n')].filter(Boolean).join('\n\n');
+ return {titulo:'Academia FUDRA',intro:'Centro de formación interna de FUDRA. Consulta los cursos y sus lecciones.',cursos:[],materialAnterior:legacy};
+}
+function academyEditCourse(course){
+ const fresh=!course,cur=course||{id:uid('ac'),nombre:'',categoria:'Inducción',nivel:'Básico',descripcion:'',lecciones:[]};
+ editor(fresh?'Crear curso':'Editar curso',f=>[
+  f.text('nombre','Nombre del curso',cur.nombre),
+  f.sel('categoria','Área',[['Inducción','Inducción'],['Reglamentos','Reglamentos'],['Formación','Formación'],['Procedimientos','Procedimientos'],['Evaluación','Evaluación']],cur.categoria||'Inducción'),
+  f.sel('nivel','Nivel',[['Básico','Básico'],['Intermedio','Intermedio'],['Avanzado','Avanzado']],cur.nivel||'Básico'),
+  f.area('descripcion','Descripción',cur.descripcion||'')
+ ],v=>{
+  if(!v.nombre.trim()){toast('Escribe el nombre del curso.');return false}
+  const next={...docData,cursos:[...(docData.cursos||[])]};
+  if(fresh)next.cursos.push({...cur,...v,lecciones:[]});
+  else next.cursos=next.cursos.map(x=>x.id===cur.id?{...x,...v}:x);
+  academySave(next,'Curso guardado (falta publicar)');
+ },fresh?null:()=>academySave({...docData,cursos:docData.cursos.filter(x=>x.id!==cur.id)},'Curso eliminado (falta publicar)'));
+}
+function academyEditLesson(course,lesson){
+ const fresh=!lesson,cur=lesson||{id:uid('acl'),titulo:'',contenido:'',recursoUrl:''};
+ editor(fresh?'Añadir lección':'Editar lección',f=>[
+  f.text('titulo','Título de la lección',cur.titulo),
+  f.area('contenido','Contenido de la lección',cur.contenido||''),
+  f.text('recursoUrl','Enlace de apoyo (opcional)',cur.recursoUrl||'')
+ ],v=>{
+  if(!v.titulo.trim()||!v.contenido.trim()){toast('Completa el título y el contenido de la lección.');return false}
+  if(v.recursoUrl&&!/^https?:\/\//i.test(v.recursoUrl)){toast('El enlace debe comenzar con https:// o http://');return false}
+  const next={...docData,cursos:docData.cursos.map(c=>c.id!==course.id?c:{...c,lecciones:fresh?[...(c.lecciones||[]),{...cur,...v}]:c.lecciones.map(l=>l.id===cur.id?{...l,...v}:l)})};
+  academySave(next,'Lección guardada (falta publicar)');
+ },fresh?null:()=>academySave({...docData,cursos:docData.cursos.map(c=>c.id===course.id?{...c,lecciones:c.lecciones.filter(l=>l.id!==cur.id)}:c)},'Lección eliminada (falta publicar)'));
+}
 function viewDocs(){
-  const head=secHead('Documentos reservados','Solo instructores y Estado Mayor',null);
-  if(!docData){
-    const p=h('input',{type:'password',id:'dk',autocomplete:'current-password','aria-label':'Clave de acceso'});
-    const msg=h('div',{class:'meta',style:'color:var(--bad);min-height:18px',role:'alert'});
-    let busy=false;
-    const go=async()=>{
-      if(busy)return;busy=true;msg.textContent='';
-      try{
-        if(!(window.crypto&&crypto.subtle)){msg.textContent='Este navegador no permite abrir la sección.';return}
-        if(!S.docs){msg.textContent='Aún no hay contenido configurado. Un administrador debe crearlo.';return}
-        const d=await decDoc(S.docs,p.value);docKey=p.value;docData=d;paper('flip');render();
-      }catch(e){await new Promise(r=>setTimeout(r,800));msg.textContent='Clave incorrecta.'}
-      finally{busy=false}
-    };
-    p.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
-    return [head,h('div',{class:'lockwrap'},h('div',{class:'sheet clip kraft lock'},
-      h('span',{class:'stampbox'},'Acceso restringido'),
-      h('h3',null,'Zona de instructores y Estado Mayor'),
-      h('p',null,'Las instrucciones para subir documentación secreta de la unidad están cifradas. Escribe la clave de acceso para verlas.'),
-      h('div',{class:'fld'},h('label',{for:'dk'},'Clave de acceso'),p),msg,
-      h('div',{class:'acts'},h('button',{class:'btn primary',onclick:go},'Abrir documentos'),
-        admin?h('button',{class:'btn',onclick:()=>editDocs(true)},'Crear o restablecer contenido'):null)))];
-  }
-  const d=docData;
-  return [head,
-    h('div',{class:'sheet clip docs'},h('span',{class:'tsecret'},'Secreto'),h('h3',null,d.titulo),h('p',{style:'white-space:pre-line;margin:10px 0 0'},d.intro)),
-    h('div',{class:'sheet kraft docs'},h('div',{class:'lbl'},'Destino de entrega'),h('p',{style:'white-space:pre-line;margin:0'},d.destino)),
-    h('section',null,h('div',{class:'lbl'},'Procedimiento'),
-      h('div',{class:'dsteps'},(d.pasos||[]).map((p,i)=>{const k=p.indexOf(':');const tt=k>0?p.slice(0,k):'Paso '+(i+1);const dd=k>0?p.slice(k+1).trim():p;
-        return h('article',{class:'sheet dstep'},h('span',{class:'dn'},String(i+1)),h('div',null,h('h4',null,tt),h('p',null,dd)))}))),
-    (d.reglas&&d.reglas.length)?h('div',{class:'sheet grey docs'},h('div',{class:'lbl'},'Reglas de manejo'),h('ul',{class:'rules'},d.reglas.map(r=>h('li',null,r)))):null,
-    h('div',{class:'acts'},admin?h('button',{class:'btn primary',onclick:()=>editDocs(false)},'Editar instrucciones'):null,h('button',{class:'btn',onclick:()=>{docKey=null;docData=null;paper('flip');render()}},'Cerrar documentos'))];
+ const head=secHead('Academia FUDRA','Centro de formación · Instructores y Estado Mayor',null);
+ if(!docData){
+  const p=h('input',{type:'password',id:'dk',autocomplete:'current-password','aria-label':'Clave de acceso'});
+  const msg=h('div',{class:'meta',style:'color:var(--bad);min-height:18px',role:'alert'});let busy=false;
+  const go=async()=>{if(busy)return;busy=true;msg.textContent='';try{
+   if(!(window.crypto&&crypto.subtle)){msg.textContent='Este navegador no permite abrir la sección.';return}
+   if(!S.docs){msg.textContent='La Academia aún no está configurada. Un administrador debe crearla.';return}
+   const d=await decDoc(S.docs,p.value);docKey=p.value;docData=academyEnsure(d);academyOpenLesson=null;paper('flip');render();
+  }catch(e){await new Promise(r=>setTimeout(r,700));msg.textContent='Clave incorrecta.'}finally{busy=false}};
+  p.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+  return [head,h('div',{class:'lockwrap'},h('div',{class:'sheet clip kraft lock'},h('span',{class:'stampbox'},'Acceso restringido'),h('h3',null,'Academia FUDRA'),h('p',null,'Portal interno de cursos, manuales y lecciones de formación. Introduce la clave de acceso para consultar el material.'),h('div',{class:'fld'},h('label',{for:'dk'},'Clave de acceso'),p),msg,h('div',{class:'acts'},h('button',{class:'btn primary',onclick:go},'Entrar a la Academia'),admin?h('button',{class:'btn',onclick:()=>editDocs(true)},'Crear Academia'):null)))];
+ }
+ const d=docData=academyEnsure(docData);
+ const top=h('div',{class:'sheet clip docs academy-hero'},h('span',{class:'tsecret'},'FORMACIÓN INTERNA'),h('h3',null,d.titulo||'Academia FUDRA'),h('p',{style:'white-space:pre-line;margin:10px 0 0'},d.intro||'Cursos y material formativo de FUDRA.'));
+ const toolbar=h('div',{class:'acts academy-toolbar'},h('span',{class:'muted'},(d.cursos||[]).length+' cursos disponibles'),admin?h('button',{class:'btn primary',onclick:()=>academyEditCourse(null)},'+ Nuevo curso'):null,admin?h('button',{class:'btn',onclick:()=>editDocs(false)},'Editar portada'):null,admin?h('button',{class:'btn',onclick:()=>editDocs('password')},'Cambiar clave'):null,h('button',{class:'btn',onclick:()=>{docKey=null;docData=null;academyOpenLesson=null;paper('flip');render()}},'Cerrar sesión'));
+ const cards=(d.cursos||[]).map(c=>{
+  const lessons=(c.lecciones||[]).map(l=>h('article',{class:'sheet academy-lesson'},
+   h('div',{class:'academy-lesson-main'},h('span',{class:'dn'},'›'),h('div',null,h('h4',null,l.titulo),h('p',{class:'muted'},(l.contenido||'').slice(0,135)+(l.contenido&&l.contenido.length>135?'…':''))),
+   h('div',{class:'acts'},h('button',{class:'btn small',onclick:()=>{academyOpenLesson={courseId:c.id,lessonId:l.id};render()}},'Abrir lección'),admin?editBtn(()=>academyEditLesson(c,l)):null,admin?delBtn(()=>academySave({...docData,cursos:docData.cursos.map(x=>x.id===c.id?{...x,lecciones:x.lecciones.filter(y=>y.id!==l.id)}:x)},'Lección eliminada (falta publicar)')):null)));
+  return h('section',{class:'sheet academy-course'},h('div',{class:'academy-course-head'},h('div',null,h('span',{class:'tsecret'},(c.categoria||'Curso')+' · '+(c.nivel||'Básico')),h('h3',null,c.nombre),h('p',null,c.descripcion||'')),admin?h('div',{class:'acts'},editBtn(()=>academyEditCourse(c)),delBtn(()=>academySave({...docData,cursos:docData.cursos.filter(x=>x.id!==c.id)},'Curso eliminado (falta publicar)')):null),
+   h('div',{class:'academy-lessons'},lessons.length?lessons:h('p',{class:'muted'},'Este curso todavía no tiene lecciones.')),
+   admin?h('button',{class:'btn small primary',onclick:()=>academyEditLesson(c,null)},'+ Añadir lección'):null);
+ });
+ const opened=academyOpenLesson&&d.cursos.find(c=>c.id===academyOpenLesson.courseId);
+ const lesson=opened&&(opened.lecciones||[]).find(l=>l.id===academyOpenLesson.lessonId);
+ const reading=lesson?h('article',{class:'sheet academy-reading'},h('div',{class:'acts'},h('span',{class:'tsecret'},opened.nombre),h('button',{class:'btn small',onclick:()=>{academyOpenLesson=null;render()}},'Volver a cursos')),h('h3',null,lesson.titulo),h('p',{class:'academy-content'},lesson.contenido),lesson.recursoUrl?h('p',null,h('a',{href:lesson.recursoUrl,target:'_blank',rel:'noopener noreferrer'},'Abrir recurso complementario ↗')):null):null;
+ return [head,top,toolbar,reading||null,!reading?(cards.length?cards:h('div',{class:'empty'},admin?'La Academia está vacía. Crea el primer curso para comenzar.':'Todavía no hay cursos publicados.')):null];
 }
-function editDocs(reset){
-  const d=reset?DOC_DEFAULT:docData;
-  editor(reset?'Crear contenido de documentos':'Editar instrucciones',f=>[
-    f.text('titulo','Título',d.titulo),f.area('intro','Introducción',d.intro),f.area('destino','Destino de entrega (canal o carpeta privada)',d.destino),
-    f.area('pasos','Pasos (uno por línea, formato «Título: detalle»)',(d.pasos||[]).join('\n')),f.area('reglas','Reglas (una por línea)',(d.reglas||[]).join('\n')),
-    f.text('clave',reset?'Clave de acceso (mínimo 10 caracteres)':'Nueva clave de acceso (vacía para mantener la actual)','','password')],
-   v=>{
-     const key=v.clave||(!reset?docKey:'');
-     if(!key||key.length<10){toast('Indica una clave de al menos 10 caracteres.');return false}
-     const obj={titulo:v.titulo||d.titulo,intro:v.intro,destino:v.destino,pasos:v.pasos.split('\n').map(s=>s.trim()).filter(Boolean),reglas:v.reglas.split('\n').map(s=>s.trim()).filter(Boolean)};
-     encDoc(obj,key).then(pack=>mutate(()=>{S.docs=pack;docKey=key;docData=obj},'Documentos guardados y cifrados (falta publicar)')).catch(()=>toast('No se pudo cifrar el contenido.'));
-   });
+function editDocs(mode){
+ const reset=mode===true,changePass=mode==='password',d=reset?{titulo:'Academia FUDRA',intro:'Bienvenido a la Academia FUDRA. Aquí encontrarás cursos, manuales y lecciones de formación interna.',cursos:[]}:academyEnsure(docData||{});
+ editor(reset?'Configurar Academia FUDRA':changePass?'Cambiar clave de acceso':'Editar portada de la Academia',f=>[
+  ...(!changePass?[f.text('titulo','Nombre de la sección',d.titulo||'Academia FUDRA'),f.area('intro','Presentación',d.intro||'')]:[]),
+  f.text('clave',reset?'Clave de acceso (mínimo 10 caracteres)':'Nueva clave (mínimo 10 caracteres)','','password')
+ ],v=>{
+  const key=v.clave||(reset?'':docKey);
+  if((reset||changePass)&&(!key||key.length<10)){toast('La clave debe tener al menos 10 caracteres.');return false}
+  if(!key){toast('No hay una clave activa. Configura la Academia de nuevo.');return false}
+  const obj=changePass?d:{...d,titulo:v.titulo||'Academia FUDRA',intro:v.intro||''};
+  encDoc(obj,key).then(pack=>mutate(()=>{S.docs=pack;docKey=key;docData=obj},reset?'Academia creada y cifrada (falta publicar)':changePass?'Clave actualizada (falta publicar)':'Portada actualizada (falta publicar)')).catch(()=>toast('No se pudo cifrar la Academia.'));
+ });
 }
-
 
 /* ---------- importación masiva desde Discord ---------- */
 function discordImportModal(){
