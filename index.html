@@ -323,6 +323,16 @@ table{border-collapse:collapse;width:100%}
 .lock .stampbox{align-self:flex-end;position:absolute;top:14px;right:16px;font-size:18px}
 
 .academy-hero{margin-bottom:18px}
+.academy-nav{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.academy-nav .btn{min-width:112px}
+.academy-nav .btn.active{background:var(--brown);color:#fff;border-color:var(--brown)}
+.academy-panel{padding:24px;margin:12px 0}
+.academy-panel h3{margin:0 0 8px}
+.academy-panel p{color:var(--ink2);max-width:720px}
+.academy-panel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:18px}
+.academy-panel-tile{padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.academy-panel-tile strong{display:block;margin-bottom:5px}
+@media(max-width:650px){.academy-nav .btn{flex:1 1 42%;min-width:0}}
 .academy-toolbar{align-items:center;justify-content:flex-end;margin:12px 0 20px}
 .academy-course{padding:22px;margin:16px 0}
 .academy-course-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px}
@@ -1361,6 +1371,7 @@ function viewMisiones(){
 
 
 let academyOpenLesson=null;
+let academySection='cursos';
 function academySave(next,msg){
  if(!docKey){toast('Abre la Academia con su clave antes de guardar.');return}
  encDoc(next,docKey).then(pack=>mutate(()=>{S.docs=pack;docData=next},msg||'Academia actualizada y cifrada (falta publicar)')).catch(()=>toast('No se pudo cifrar el contenido.'));
@@ -1427,7 +1438,23 @@ function viewDocs(){
  }
  const d=docData=academyEnsure(docData);
  const top=h('div',{class:'sheet clip docs academy-hero'},h('span',{class:'tsecret'},'FORMACIÓN INTERNA'),h('h3',null,d.titulo||'Academia FUDRA'),h('p',{style:'white-space:pre-line;margin:10px 0 0'},d.intro||'Cursos y material formativo de FUDRA.'));
- const toolbar=h('div',{class:'acts academy-toolbar'},h('span',{class:'muted'},(d.cursos||[]).length+' cursos disponibles'),admin?h('button',{class:'btn primary',onclick:()=>academyEditCourse(null)},'+ Nuevo curso'):null,admin?h('button',{class:'btn',onclick:()=>editDocs(false)},'Editar portada'):null,admin?h('button',{class:'btn',onclick:()=>editDocs('password')},'Cambiar clave'):null,h('button',{class:'btn',onclick:()=>{docKey=null;docData=null;academyOpenLesson=null;paper('flip');render()}},'Cerrar sesión'));
+ const toolbar=h('div',{class:'acts academy-toolbar'},h('span',{class:'muted'},(d.cursos||[]).length+' cursos disponibles'),admin?h('button',{class:'btn primary',onclick:()=>academyEditCourse(null)},'+ Nuevo curso'):null,admin?h('button',{class:'btn',onclick:()=>editDocs(false)},'Editar portada'):null,admin?h('button',{class:'btn',onclick:()=>editDocs('password')},'Cambiar clave'):null,h('button',{class:'btn',onclick:()=>{docKey=null;docData=null;academyOpenLesson=null;academySection='cursos';paper('flip');render()}},'Cerrar sesión'));
+ const sections=[['cursos','Cursos'],['biblioteca','Biblioteca'],['evaluaciones','Evaluaciones'],['asistencia','Asistencia'],['historial','Historial']];
+ const nav=h('nav',{class:'academy-nav','aria-label':'Secciones de Academia'},...sections.map(([id,label])=>h('button',{class:'btn small'+(academySection===id?' active':''),type:'button','aria-current':academySection===id?'page':null,onclick:()=>{academySection=id;academyOpenLesson=null;render()}},label)));
+ const sectionInfo={
+  biblioteca:{title:'Biblioteca de manuales',desc:'Espacio reservado para organizar manuales, documentos de consulta y material descargable por curso.',tiles:[['Manuales','Repositorio de documentos de formación.'],['Material complementario','Archivos de apoyo para las lecciones.']]},
+  evaluaciones:{title:'Evaluaciones',desc:'Aquí se configurarán ejercicios, criterios de aprobación y resultados por curso.',tiles:[['Cuestionarios','Estructura para evaluaciones por curso.'],['Resultados','Registro de aprobados y no aprobados.']]},
+  asistencia:{title:'Control de asistencia',desc:'Sección preparada para registrar sesiones, participantes y fechas de asistencia.',tiles:[['Sesiones','Organización de clases y jornadas.'],['Registros','Consulta de asistencia por curso.']]},
+  historial:{title:'Historial académico',desc:'Espacio para consultar la actividad académica y los cambios realizados en los cursos.',tiles:[['Actividad','Registro de acciones en Academia.'],['Trayectoria','Historial formativo por integrante.']]}
+ };
+ const selected=sectionInfo[academySection];
+ const placeholder=selected?h('section',{class:'sheet academy-panel'},
+  h('span',{class:'tsecret'},'MÓDULO DE ACADEMIA'),
+  h('h3',null,selected.title),
+  h('p',null,selected.desc),
+  h('div',{class:'academy-panel-grid'},...selected.tiles.map(([title,desc])=>h('div',{class:'academy-panel-tile'},h('strong',null,title),h('span',{class:'muted'},desc)))),
+  h('p',{class:'hint',style:'margin-top:18px'},'Interfaz estructurada. Las funciones y los datos de este apartado se implementarán en una fase posterior.')
+ ):null;
  const cards=(d.cursos||[]).map(c=>{
   const lessons=(c.lecciones||[]).map(l=>{
    const summary=(l.contenido||'').slice(0,135)+((l.contenido||'').length>135?'…':'');
@@ -1451,7 +1478,7 @@ function viewDocs(){
   reading=h('article',{class:'sheet academy-reading'},actions,h('h3',null,lesson.titulo),h('p',{class:'academy-content'},lesson.contenido),resource);
  }
  const empty=h('div',{class:'empty'},admin?'La Academia está vacía. Crea el primer curso para comenzar.':'Todavía no hay cursos publicados.');
- return [head,top,toolbar,reading,reading?null:(cards.length?cards:empty)];
+ return [head,top,toolbar,nav,selected?placeholder:(reading|| (cards.length?cards:empty))];
 }
 function editDocs(mode){
  const reset=mode===true,changePass=mode==='password';
