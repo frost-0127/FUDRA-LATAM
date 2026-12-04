@@ -322,6 +322,23 @@ table{border-collapse:collapse;width:100%}
 .lock p{margin:0}
 .lock .stampbox{align-self:flex-end;position:absolute;top:14px;right:16px;font-size:18px}
 
+/* Biblioteca de manuales */
+.academy-library{padding:clamp(20px,3.5vw,32px)}
+.academy-library-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.academy-library-heading h3{font-size:clamp(24px,3.5vw,31px);margin:5px 0}
+.academy-library-heading p{margin:0;line-height:1.6;max-width:680px;color:var(--ink2)}
+.academy-library-seal{flex:none;border:1px solid var(--stamp);padding:8px 11px;color:var(--stamp);font:700 11px var(--f-type);letter-spacing:.13em;transform:rotate(2deg)}
+.academy-library-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:22px 0}
+.academy-library-category{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:12px;min-height:104px;padding:15px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.28)}
+.academy-library-symbol{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--stamp);border-radius:50%;font:700 21px var(--f-head);color:var(--stamp)}
+.academy-library-category h4{margin:0 0 5px;font:700 15px var(--f-head);color:var(--brown)}
+.academy-library-category p{margin:0;color:var(--ink2);font-size:13px;line-height:1.45}
+.academy-library-count{font:700 9px var(--f-type);letter-spacing:.1em;color:var(--stamp);white-space:nowrap}
+.academy-library-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:30px 18px;border:1px dashed var(--line);border-radius:10px;background:rgba(0,0,0,.025)}
+.academy-library-empty-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:rgba(116,91,54,.10);color:var(--stamp);font-size:24px}
+.academy-library-empty strong{font:700 16px var(--f-head);color:var(--brown)}
+.academy-library-empty p{max-width:620px;margin:0;color:var(--ink2);font-size:13px;line-height:1.6}
+@media(max-width:650px){.academy-library-heading{flex-direction:column}.academy-library-categories{grid-template-columns:1fr}.academy-library-category{grid-template-columns:38px 1fr}.academy-library-symbol{width:36px;height:36px}.academy-library-count{grid-column:2}}
 /* Pulido visual de Academia FUDRA */
 .academy-hero{position:relative;overflow:hidden;margin-bottom:18px;padding:clamp(24px,4vw,38px);border-left:4px solid var(--stamp);background-image:var(--noise),linear-gradient(115deg,rgba(116,91,54,.10),transparent 58%)}
 .academy-hero h3{font-size:clamp(26px,4vw,36px);letter-spacing:.015em}
@@ -1487,13 +1504,36 @@ function viewDocs(){
   historial:{title:'Historial académico',desc:'Espacio para consultar la actividad académica y los cambios realizados en los cursos.',tiles:[['Actividad','Registro de acciones en Academia.'],['Trayectoria','Historial formativo por integrante.']]}
  };
  const selected=sectionInfo[academySection];
- const placeholder=selected?h('section',{class:'sheet academy-panel'},
+ const libraryItems=[
+  ['▤','Manuales','Guías y documentos de formación por curso.'],
+  ['§','Reglamentos','Normativas, protocolos y procedimientos internos.'],
+  ['✦','Especialidades','Material de consulta organizado por especialidad.'],
+  ['▣','Material complementario','Anexos, fichas de apoyo y documentos adicionales.']
+ ];
+ const libraryPanel=academySection==='biblioteca'?h('section',{class:'sheet academy-panel academy-library'},
+  h('div',{class:'academy-library-heading'},
+   h('div',null,h('span',{class:'tsecret'},'CENTRO DE DOCUMENTACIÓN'),h('h3',null,'Biblioteca de manuales'),h('p',null,'Repositorio de consulta para los cursos y la formación interna de FUDRA.')),
+   h('span',{class:'academy-library-seal'},'FUDRA · DOCS')
+  ),
+  h('div',{class:'academy-library-categories'},...libraryItems.map(([symbol,title,desc])=>h('article',{class:'academy-library-category'},
+   h('span',{class:'academy-library-symbol','aria-hidden':'true'},symbol),
+   h('div',null,h('h4',null,title),h('p',null,desc)),
+   h('span',{class:'academy-library-count'},'PREPARADO')
+  ))),
+  h('div',{class:'academy-library-empty'},
+   h('span',{class:'academy-library-empty-icon'},'▤'),
+   h('strong',null,'Aún no hay documentos publicados'),
+   h('p',null,'Cuando se habilite la gestión de archivos, aquí aparecerán los manuales con su curso relacionado, descripción, fecha de actualización y opciones para visualizar o descargar el PDF.')
+  ),
+  h('p',{class:'hint'},'La biblioteca es una estructura visual por ahora. La carga y el almacenamiento privado de PDF se incorporarán en una siguiente etapa.')
+ ):null;
+ const placeholder=libraryPanel|| (selected?h('section',{class:'sheet academy-panel'},
   h('span',{class:'tsecret'},'MÓDULO DE ACADEMIA'),
   h('h3',null,selected.title),
   h('p',null,selected.desc),
   h('div',{class:'academy-panel-grid'},...selected.tiles.map(([title,desc])=>h('div',{class:'academy-panel-tile'},h('strong',null,title),h('span',{class:'muted'},desc)))),
   h('p',{class:'hint',style:'margin-top:18px'},'Interfaz estructurada. Las funciones y los datos de este apartado se implementarán en una fase posterior.')
- ):null;
+ ):null);
  const cards=(d.cursos||[]).map(c=>{
   const lessons=(c.lecciones||[]).map(l=>{
    const summary=(l.contenido||'').slice(0,135)+((l.contenido||'').length>135?'…':'');
