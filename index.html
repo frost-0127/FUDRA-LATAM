@@ -322,6 +322,16 @@ table{border-collapse:collapse;width:100%}
 .lock p{margin:0}
 .lock .stampbox{align-self:flex-end;position:absolute;top:14px;right:16px;font-size:18px}
 
+/* Gestión de archivos PDF de Academia */
+.academy-library-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.academy-manual-list{display:grid;gap:9px;margin:18px 0}
+.academy-manual-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:12px;padding:13px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.3)}
+.academy-manual-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;background:rgba(140,65,52,.1);color:#a65d4d;font:800 11px var(--f-type);letter-spacing:.06em}
+.academy-manual-info{min-width:0;display:grid;gap:4px}
+.academy-manual-info strong{font:700 15px var(--f-head);color:var(--brown);overflow-wrap:anywhere}
+.academy-manual-info span,.academy-manual-info p{margin:0;color:var(--ink2);font-size:12px;line-height:1.45}
+.academy-manual-actions{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:650px){.academy-manual-row{grid-template-columns:38px minmax(0,1fr)}.academy-manual-actions{grid-column:1/-1;justify-content:flex-end}.academy-manual-icon{width:36px;height:36px}}
 /* Biblioteca de manuales */
 .academy-library{padding:clamp(20px,3.5vw,32px)}
 .academy-library-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding-bottom:20px;border-bottom:1px solid var(--line)}
@@ -826,7 +836,7 @@ loggedIn=admin;
 const FBC=window.FIREBASE_CONFIG||null;
 const FB_ON=!!(FBC&&FBC.apiKey&&FBC.projectId&&!/^(TU_|YOUR_)/.test(FBC.apiKey));
 const FB_VER='10.14.1', FB_COL='sitio', FB_DOC='datos';
-let fbdb=null,fbauth=null,fbUser=null,fbReady=null,fbLoaded=false,fbEmpty=false,fbBase=0;
+let fbdb=null,fbauth=null,fbStorage=null,fbUser=null,fbReady=null,fbLoaded=false,fbEmpty=false,fbBase=0;
 if(FB_ON){admin=false;loggedIn=false}
 function loadScript(src){return new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=rej;document.head.append(e)})}
 function fbInit(){
@@ -835,8 +845,8 @@ function fbInit(){
   fbReady=(async()=>{
     const b='https://www.gstatic.com/firebasejs/'+FB_VER+'/';
     await loadScript(b+'firebase-app-compat.js');
-    await Promise.all([loadScript(b+'firebase-firestore-compat.js'),loadScript(b+'firebase-auth-compat.js')]);
-    firebase.initializeApp(FBC);fbdb=firebase.firestore();fbauth=firebase.auth();
+    await Promise.all([loadScript(b+'firebase-firestore-compat.js'),loadScript(b+'firebase-auth-compat.js'),loadScript(b+'firebase-storage-compat.js')]);
+    firebase.initializeApp(FBC);fbdb=firebase.firestore();fbauth=firebase.auth();fbStorage=firebase.storage();
     return true;
   })().catch(()=>{fbReady=null;return false});
   return fbReady;
@@ -1428,6 +1438,38 @@ function viewMisiones(){
 
 let academyOpenLesson=null;
 let academySection='cursos';
+function academyUploadManual(file){
+ if(!admin||!fbUser||!fbStorage){toast('Inicia sesión como administrador para subir manuales.');return}
+ if(!file||file.type!=='application/pdf'){toast('Solo se permiten archivos PDF.');return}
+ if(file.size>20*1024*1024){toast('El PDF supera el límite de 20 MB.');return}
+ editor('Datos del manual',f=>[
+  f.text('nombre','Nombre del documento',file.name.replace(/\\.pdf$/i,'')),
+  f.sel('categoria','Categoría',[['Manuales','Manuales'],['Reglamentos','Reglamentos'],['Especialidades','Especialidades'],['Material complementario','Material complementario']],'Manuales'),
+  f.sel('curso','Curso relacionado',[['','Sin curso'],...(docData.cursos||[]).map(c=>[c.id,c.nombre])],''),
+  f.area('descripcion','Descripción','')
+ ],v=>{
+  const id=uid('pdf'),safe=file.name.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);
+  const path='academia/manuales/'+id+'/'+safe;
+  toast('Subiendo PDF…');
+  fbStorage.ref(path).put(file,{contentType:'application/pdf',customMetadata:{uploadedBy:fbUser.email||'',manualId:id}}).then(()=>{
+   const item={id,nombre:v.nombre.trim()||file.name,categoria:v.categoria,cursoId:v.curso||'',descripcion:v.descripcion||'',archivo:safe,path,tamano:file.size,creado:new Date().toISOString(),subidoPor:fbUser.email||''};
+   academySave({...docData,manuales:[...(docData.manuales||[]),item]},'PDF subido. Publica los cambios para guardar su ficha.');
+  }).catch(e=>{console.error(e);toast('No se pudo subir el PDF. Revisa que las reglas de Firebase Storage estén publicadas.')});
+ });
+}
+function academyOpenManual(item,download){
+ if(!fbStorage||!fbUser){toast('Inicia sesión como administrador para consultar los manuales.');return}
+ fbStorage.ref(item.path).getDownloadURL().then(url=>{
+  const a=document.createElement('a');a.href=url;a.target=download?'_self':'_blank';a.rel='noopener';if(download)a.download=item.archivo||'manual.pdf';document.body.append(a);a.click();a.remove();
+ }).catch(e=>{console.error(e);toast('No se pudo abrir el PDF. Comprueba los permisos de Firebase Storage.')});
+}
+function academyDeleteManual(item){
+ if(!admin)return;
+ if(!confirm('¿Eliminar este manual de la Biblioteca?'))return;
+ fbStorage.ref(item.path).delete().then(()=>{
+  academySave({...docData,manuales:(docData.manuales||[]).filter(x=>x.id!==item.id)},'Manual eliminado. Publica los cambios para sincronizar la ficha.');
+ }).catch(e=>{console.error(e);toast('No se pudo eliminar el archivo de Firebase Storage.')});
+}
 function academySave(next,msg){
  if(!docKey){toast('Abre la Academia con su clave antes de guardar.');return}
  encDoc(next,docKey).then(pack=>mutate(()=>{S.docs=pack;docData=next},msg||'Academia actualizada y cifrada (falta publicar)')).catch(()=>toast('No se pudo cifrar el contenido.'));
@@ -1510,22 +1552,28 @@ function viewDocs(){
   ['✦','Especialidades','Material de consulta organizado por especialidad.'],
   ['▣','Material complementario','Anexos, fichas de apoyo y documentos adicionales.']
  ];
+ const manuals=docData.manuales||[];
+ const fileInput=h('input',{type:'file',accept:'application/pdf',style:'display:none',onchange:e=>{const f=e.target.files&&e.target.files[0];if(f)academyUploadManual(f);e.target.value=''}});
  const libraryPanel=academySection==='biblioteca'?h('section',{class:'sheet academy-panel academy-library'},
   h('div',{class:'academy-library-heading'},
    h('div',null,h('span',{class:'tsecret'},'CENTRO DE DOCUMENTACIÓN'),h('h3',null,'Biblioteca de manuales'),h('p',null,'Repositorio de consulta para los cursos y la formación interna de FUDRA.')),
-   h('span',{class:'academy-library-seal'},'FUDRA · DOCS')
+   h('div',{class:'academy-library-actions'},h('span',{class:'academy-library-seal'},'FUDRA · DOCS'),admin?h('button',{class:'btn primary',onclick:()=>fileInput.click()},'+ Subir PDF'):null)
   ),
+  fileInput,
   h('div',{class:'academy-library-categories'},...libraryItems.map(([symbol,title,desc])=>h('article',{class:'academy-library-category'},
    h('span',{class:'academy-library-symbol','aria-hidden':'true'},symbol),
    h('div',null,h('h4',null,title),h('p',null,desc)),
-   h('span',{class:'academy-library-count'},'PREPARADO')
+   h('span',{class:'academy-library-count'},String(manuals.filter(m=>m.categoria===title).length)+' ARCHIVOS')
   ))),
-  h('div',{class:'academy-library-empty'},
-   h('span',{class:'academy-library-empty-icon'},'▤'),
-   h('strong',null,'Aún no hay documentos publicados'),
-   h('p',null,'Cuando se habilite la gestión de archivos, aquí aparecerán los manuales con su curso relacionado, descripción, fecha de actualización y opciones para visualizar o descargar el PDF.')
-  ),
-  h('p',{class:'hint'},'La biblioteca es una estructura visual por ahora. La carga y el almacenamiento privado de PDF se incorporarán en una siguiente etapa.')
+  manuals.length?h('div',{class:'academy-manual-list'},...manuals.map(item=>{
+   const course=(docData.cursos||[]).find(c=>c.id===item.cursoId);
+   return h('article',{class:'academy-manual-row'},
+    h('span',{class:'academy-manual-icon'},'PDF'),
+    h('div',{class:'academy-manual-info'},h('strong',null,item.nombre),h('span',null,(item.categoria||'Manuales')+' · '+(course?course.nombre:'Sin curso asociado')),item.descripcion?h('p',null,item.descripcion):null),
+    h('div',{class:'academy-manual-actions'},h('button',{class:'btn small',onclick:()=>academyOpenManual(item,false)},'Ver'),h('button',{class:'btn small',onclick:()=>academyOpenManual(item,true)},'Descargar'),admin?delBtn(()=>academyDeleteManual(item)):null)
+   );
+  })):h('div',{class:'academy-library-empty'},h('span',{class:'academy-library-empty-icon'},'▤'),h('strong',null,'Aún no hay documentos publicados'),h('p',null,admin?'Usa «Subir PDF» para añadir el primer manual a la biblioteca.':'Todavía no hay manuales disponibles.')),
+  h('p',{class:'hint'},'Los PDF se almacenan en Firebase Storage. Las fichas se guardan cifradas junto con la configuración de Academia.')
  ):null;
  const placeholder=libraryPanel|| (selected?h('section',{class:'sheet academy-panel'},
   h('span',{class:'tsecret'},'MÓDULO DE ACADEMIA'),
