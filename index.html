@@ -1621,7 +1621,7 @@ function viewDocs(){
   reading=h('article',{class:'sheet academy-reading'},actions,h('h3',null,lesson.titulo),h('p',{class:'academy-content'},lesson.contenido),resource);
  }
  const empty=h('div',{class:'empty'},admin?'La Academia está vacía. Crea el primer curso para comenzar.':'Todavía no hay cursos publicados.');
- return [head,top,toolbar,nav,selected?placeholder:(reading|| (cards.length?cards:empty))];
+ return [head,top,toolbar,nav,academySection==='cursos'?(reading||(cards.length?cards:empty)):placeholder];
 }
 function editDocs(mode){
  const reset=mode===true,changePass=mode==='password';
