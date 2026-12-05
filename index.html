@@ -1443,12 +1443,12 @@ function academyUploadManual(file){
  if(!file||file.type!=='application/pdf'){toast('Solo se permiten archivos PDF.');return}
  if(file.size>20*1024*1024){toast('El PDF supera el límite de 20 MB.');return}
  editor('Datos del manual',f=>[
-  f.text('nombre','Nombre del documento',file.name.replace(/\\.pdf$/i,'')),
+  f.text('nombre','Nombre del documento',file.name.replace(/\.pdf$/i,'')),
   f.sel('categoria','Categoría',[['Manuales','Manuales'],['Reglamentos','Reglamentos'],['Especialidades','Especialidades'],['Material complementario','Material complementario']],'Manuales'),
   f.sel('curso','Curso relacionado',[['','Sin curso'],...(docData.cursos||[]).map(c=>[c.id,c.nombre])],''),
   f.area('descripcion','Descripción','')
  ],v=>{
-  const id=uid('pdf'),safe=file.name.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);
+  const id=uid('pdf'),safe=file.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);
   const path='academia/manuales/'+id+'/'+safe;
   toast('Subiendo PDF…');
   fbStorage.ref(path).put(file,{contentType:'application/pdf',customMetadata:{uploadedBy:fbUser.email||'',manualId:id}}).then(()=>{
