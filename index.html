@@ -1456,7 +1456,7 @@ function academyCanInstruct(){
 function academyInstructorGate(){
  const eligible=academyInstructorMembers();
  const select=h('select',null,h('option',{value:''},'Selecciona tu expediente'),...eligible.map(m=>h('option',{value:m.id},m.nick+' · '+((((S.rangos||[])[m.rango]||{}).fudra||{}).c||'Sin rango'))));
- return h('section',{class:'sheet academy-panel'},h('h3',null,'Identificación de instructor'),h('p',null,'Introduce el código compartido de Academia y selecciona tu expediente activo con el CURSO INSTRUCTOR aprobado.'),eligible.length?select:h('p',{class:'hint'},'No hay integrantes activos con el CURSO INSTRUCTOR aprobado.'),h('button',{class:'btn primary',disabled:!eligible.length,onclick:()=>{const m=eligible.find(x=>String(x.id)===select.value);if(!m){toast('Selecciona tu expediente.');return}academyInstructor={id:m.id,nick:m.nick,discordId:String(m.discordId)};render()}},'Continuar como instructor'));
+ return h('section',{class:'sheet academy-panel'},h('h3',null,'Identificación de instructor'),h('p',null,'Selecciona tu expediente activo con el CURSO INSTRUCTOR aprobado para identificarte como instructor en esta sesión.'),eligible.length?select:h('p',{class:'hint'},'No hay integrantes activos con el CURSO INSTRUCTOR aprobado.'),h('button',{class:'btn primary',disabled:!eligible.length,onclick:()=>{const m=eligible.find(x=>String(x.id)===select.value);if(!m){toast('Selecciona tu expediente.');return}academyInstructor={id:m.id,nick:m.nick,discordId:String(m.discordId)};render()}},'Continuar como instructor'));
 }
 function academyEditEvaluation(item){
  if(!admin)return;
@@ -1649,7 +1649,7 @@ function editDocs(mode){
   f.text('clave',reset?'Código de instructores (4 dígitos)':'Nuevo código de instructores (4 dígitos)','','password')
  ],v=>{
   const key=v.clave||(reset?'':docKey);
-  if((reset||changePass)&&(!/^\\d{4}$/.test(key))){toast('El código debe contener exactamente cuatro dígitos.');return false}
+  if((reset||changePass)&&(!/^\d{4}$/.test(key))){toast('El código debe contener exactamente cuatro dígitos.');return false}
   if(!key){toast('No hay una clave activa. Configura la Academia de nuevo.');return false}
   const obj=changePass?d:{...d,titulo:v.titulo||'Academia FUDRA',intro:v.intro||''};
   encDoc(obj,key).then(pack=>mutate(()=>{S.docs=pack;docKey=key;docData=obj},reset?'Academia creada y cifrada (falta publicar)':changePass?'Clave actualizada (falta publicar)':'Portada actualizada (falta publicar)')).catch(()=>toast('No se pudo cifrar la Academia.'));
