@@ -1455,7 +1455,7 @@ function academyCanInstruct(){
 }
 function academyInstructorGate(){
  const eligible=academyInstructorMembers();
- const select=h('select',null,h('option',{value:''},'Selecciona tu expediente'),...eligible.map(m=>h('option',{value:m.id},m.nick+' · '+(((S.rangos||[])[m.rango]||{}).fudra||{}).c||'Sin rango')));
+ const select=h('select',null,h('option',{value:''},'Selecciona tu expediente'),...eligible.map(m=>h('option',{value:m.id},m.nick+' · '+((((S.rangos||[])[m.rango]||{}).fudra||{}).c||'Sin rango'))));
  return h('section',{class:'sheet academy-panel'},h('h3',null,'Identificación de instructor'),h('p',null,'Introduce el código compartido de Academia y selecciona tu expediente activo con el CURSO INSTRUCTOR aprobado.'),eligible.length?select:h('p',{class:'hint'},'No hay integrantes activos con el CURSO INSTRUCTOR aprobado.'),h('button',{class:'btn primary',disabled:!eligible.length,onclick:()=>{const m=eligible.find(x=>String(x.id)===select.value);if(!m){toast('Selecciona tu expediente.');return}academyInstructor={id:m.id,nick:m.nick,discordId:String(m.discordId)};render()}},'Continuar como instructor'));
 }
 function academyEditEvaluation(item){
@@ -1523,7 +1523,7 @@ function academyEvaluationPanel(d){
   const course=(d.cursos||[]).find(c=>c.id===item.cursoId);
   return h('article',{class:'sheet academy-course'},h('div',{class:'academy-course-head'},h('div',null,h('span',{class:'tsecret'},course?course.nombre:'Evaluación independiente'),h('h3',null,item.nombre),h('p',null,item.instrucciones||'Sin instrucciones para el instructor.'),h('p',{class:'hint'},(item.criterios||[]).length+' criterios configurados')),(admin||academyCanInstruct())?h('div',{class:'acts'},h('button',{class:'btn small primary',onclick:()=>academyRecordEvaluation(item)},'Evaluar integrante'),admin?editBtn(()=>academyEditEvaluation(item)):null):null));
  });
- const rows=records.map(r=>h('article',{class:'sheet academy-lesson'},h('div',{class:'academy-lesson-main'},h('div',null,h('h4',null,r.memberName||'Integrante'),h('p',{class:'muted'},(r.rank||'Sin rango')+' · '+(r.evaluationName||'Evaluación')+' · '+(r.fecha?new Date(r.fecha).toLocaleString():'Fecha no disponible')),h('p',null,(r.resultado||'')+' · '+(r.detalle||''),r.observaciones?h('span',{class:'muted'},' · '+r.observaciones):null))));
+ const rows=records.map(r=>h('article',{class:'sheet academy-lesson'},h('div',{class:'academy-lesson-main'},h('div',null,h('h4',null,r.memberName||'Integrante'),h('p',{class:'muted'},(r.rank||'Sin rango')+' · '+(r.evaluationName||'Evaluación')+' · '+(r.fecha?new Date(r.fecha).toLocaleString():'Fecha no disponible')),h('p',null,(r.resultado||'')+' · '+(r.detalle||''),h('span',{class:'muted'},' · Instructor: '+(r.instructor||'No registrado')),r.observaciones?h('span',{class:'muted'},' · '+r.observaciones):null))));
  return h('section',{class:'academy-panel'},h('div',{class:'academy-course-head'},h('div',null,h('span',{class:'tsecret'},'SOLO INSTRUCTORES / ADMINISTRACIÓN'),h('h3',null,'Evaluaciones'),h('p',null,'Configura pruebas distintas por curso y registra el dictamen del instructor. Los alumnos no tienen acceso a este módulo.')),admin?h('button',{class:'btn primary',onclick:()=>academyEditEvaluation(null)},'+ Nueva evaluación'):null),
   defs.length?config:h('p',{class:'hint'},admin?'Todavía no hay evaluaciones configuradas.':'No hay evaluaciones publicadas.'),
   h('h3',{style:'margin-top:24px'},'Historial de resultados'),
