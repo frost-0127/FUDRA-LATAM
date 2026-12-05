@@ -512,6 +512,26 @@ input,select,textarea,.fld input[type=text],.fld input[type=date],.fld input[typ
 .toast{background:#243428;color:#edf2e8;border:1px solid #819875;border-radius:5px}
 .photo .ph{background-color:#344235}
 @media(max-width:600px){.folder{padding:20px 14px 28px;gap:28px}.tabs a{border-radius:4px;min-width:100px}}
+
+.cal-wrap{padding:clamp(12px,2vw,22px)}
+.cal-toolbar{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.cal-toolbar h3{margin:0;min-width:170px;text-align:center;text-transform:capitalize}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-weekday{text-align:center;color:var(--muted);font-size:.72rem;font-weight:700;padding:7px 2px}
+.cal-day{position:relative;min-height:66px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:inherit;padding:8px 5px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+.cal-day:hover,.cal-day.selected{border-color:var(--accent);background:var(--panel)}
+.cal-day.today b{outline:1px solid var(--accent);border-radius:50%;padding:2px 6px}
+.cal-day.blank{visibility:hidden}
+.cal-dots{display:flex;align-items:center;gap:3px;flex-wrap:wrap;justify-content:center}
+.cal-dots small{font-size:.62rem;color:var(--muted)}
+.cal-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#a5ad86}
+.cal-dot.training{background:#7187a5}.cal-dot.campaign{background:#b58b57}.cal-dot.presentation{background:#a58cb5}
+.cal-legend{display:flex;gap:12px;flex-wrap:wrap;padding:12px 2px;color:var(--muted);font-size:.76rem}
+.cal-legend span{display:flex;align-items:center;gap:5px}
+.cal-event{padding:16px}
+.cal-event-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cal-event h3{margin:10px 0 5px}
+@media(max-width:560px){.cal-grid{gap:3px}.cal-day{min-height:52px;padding:6px 2px;font-size:.82rem}.cal-weekday{font-size:.62rem}.cal-toolbar{gap:6px}.cal-toolbar h3{min-width:130px;font-size:1rem}}
 </style>
 </head>
 <body>
@@ -1154,8 +1174,8 @@ function editMember(m){
     mutate(()=>{ if(nuevo){rec.id=uid('u');S.miembros.push(rec)} else Object.assign(m,rec)},nuevo?'Integrante agregado (falta publicar)':'Cambios listos (falta publicar)');
   },nuevo?null:()=>mutate(()=>{S.miembros=S.miembros.filter(x=>x!==m);S.misiones.forEach(x=>x.asistentes=x.asistentes.filter(i=>i!==m.id))},'Integrante eliminado (falta publicar)'));
 }
-function editMission(x){
-  const nuevo=!x; const cur=x||{id:'',nombre:'',fecha:new Date().toISOString().slice(0,10),tipo:'Oficial',desc:'',asistentes:[]};
+function editMission(x,initialDate){
+  const nuevo=!x; const cur=x||{id:'',nombre:'',fecha:initialDate||new Date().toISOString().slice(0,10),tipo:'Oficial',desc:'',asistentes:[]};
   const lista=[...S.miembros].sort((a,b)=>(a.estado==='Activo'?0:1)-(b.estado==='Activo'?0:1)||a.nick.localeCompare(b.nick)).map(m=>[m.id,m.nick+(m.estado!=='Activo'?' (ret.)':'')]);
   editor(nuevo?'Registrar misión':'Editar misión',f=>[
     f.text('nombre','Nombre de la misión',cur.nombre),
@@ -1421,6 +1441,50 @@ function viewUnidades(){
         admin?h('div',null,editBtn(()=>editUnit(u))):null,
         people.length?h('div',{class:'fsec'},h('h5',null,'Personal asignado'),h('div',{class:'chips'},people.map(m=>h('span',{class:'chip'},m.nick+' · '+(S.rangos[m.rango]?.fudra.c||'—'))))):h('p',{class:'hint'},'Aún no hay integrantes asignados.'));
     }))];
+}
+let calendarMonth=new Date(TODAY.getFullYear(),TODAY.getMonth(),1);
+let calendarSelected='';
+function dateKey(y,m,d){return y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
+function viewCalendar(){
+  const y=calendarMonth.getFullYear(),m=calendarMonth.getMonth();
+  const first=new Date(y,m,1),days=new Date(y,m+1,0).getDate();
+  const offset=(first.getDay()+6)%7;
+  const all=[...S.misiones].filter(x=>x.fecha&&pd(x.fecha)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  const byDate={};all.forEach(x=>(byDate[x.fecha]||(byDate[x.fecha]=[])).push(x));
+  const todayKey=dateKey(TODAY.getFullYear(),TODAY.getMonth(),TODAY.getDate());
+  if(!calendarSelected||!byDate[calendarSelected]&&calendarSelected.slice(0,7)!==dateKey(y,m,1).slice(0,7))calendarSelected=todayKey.slice(0,7)===dateKey(y,m,1).slice(0,7)?todayKey:dateKey(y,m,1);
+  const selected=byDate[calendarSelected]||[];
+  const cells=[];
+  for(let i=0;i<offset;i++)cells.push(h('div',{class:'cal-day blank','aria-hidden':'true'}));
+  for(let d=1;d<=days;d++){
+    const key=dateKey(y,m,d),events=byDate[key]||[];
+    cells.push(h('button',{type:'button',class:'cal-day'+(key===calendarSelected?' selected':'')+(key===todayKey?' today':''),'aria-pressed':String(key===calendarSelected),onclick:()=>{calendarSelected=key;render()}},
+      h('b',null,d),events.length?h('span',{class:'cal-dots','aria-label':events.length+' actividades'},...events.slice(0,3).map(x=>h('i',{class:'cal-dot '+(x.tipo==='Entrenamiento'?'training':x.tipo==='Campaña'?'campaign':x.tipo==='Presentación'?'presentation':'official')})),events.length>3?h('small',null,'+'+(events.length-3)):null):null));
+  }
+  const monthTitle=calendarMonth.toLocaleDateString('es-CL',{month:'long',year:'numeric'});
+  const eventCard=x=>{
+    const names=(x.asistentes||[]).map(byId).filter(Boolean);
+    return h('article',{class:'sheet clip cal-event'},
+      h('div',{class:'cal-event-head'},h('span',{class:'pill '+(x.tipo==='Entrenamiento'?'navy':'warn')},x.tipo||'Operación'),admin?editBtn(()=>editMission(x),'Editar evento'):null),
+      h('h3',null,x.nombre),h('div',{class:'meta'},fmt(x.fecha,true)),
+      x.desc?h('p',{class:'muted'},x.desc):null,
+      h('div',{class:'meta'},names.length?names.length+' asistentes registrados':'Sin asistentes registrados'));
+  };
+  return [
+    secHead('Calendario de operaciones','Agenda pública de misiones, entrenamientos y actividades',addBtn('Programar actividad',()=>editMission(null,calendarSelected))),
+    h('section',{class:'sheet clip cal-wrap'},
+      h('div',{class:'cal-toolbar'},
+        h('button',{class:'btn small',type:'button','aria-label':'Mes anterior',onclick:()=>{calendarMonth=new Date(y,m-1,1);calendarSelected=dateKey(calendarMonth.getFullYear(),calendarMonth.getMonth(),1);render()}},'‹'),
+        h('h3',null,tcase(monthTitle)),
+        h('button',{class:'btn small',type:'button','aria-label':'Mes siguiente',onclick:()=>{calendarMonth=new Date(y,m+1,1);calendarSelected=dateKey(calendarMonth.getFullYear(),calendarMonth.getMonth(),1);render()}},'›'),
+        h('button',{class:'btn small',type:'button',onclick:()=>{calendarMonth=new Date(TODAY.getFullYear(),TODAY.getMonth(),1);calendarSelected=todayKey;render()}},'Hoy')),
+      h('div',{class:'cal-grid'},['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(t=>h('div',{class:'cal-weekday'},t)),cells)),
+    h('div',{class:'cal-legend'},[['official','Operación oficial'],['training','Entrenamiento'],['campaign','Campaña'],['presentation','Presentación']].map(([c,t])=>h('span',null,h('i',{class:'cal-dot '+c}),t))),
+    h('section',null,h('div',{class:'lbl'},h('b',null,'Actividades del '+fmt(calendarSelected,true)),h('span',null,selected.length+' registradas')),
+      selected.length?h('div',{class:'list'},selected.map(eventCard)):h('div',{class:'sheet empty'},'No hay actividades programadas para esta fecha.',admin?h('p',null,'Puedes programar una actividad con el botón superior.'):null)),
+    h('section',null,h('div',{class:'lbl'},h('b',null,'Próximas actividades'),h('span',null,'Agenda')),
+      future().slice(0,5).length?h('div',{class:'list'},future().slice(0,5).map(eventCard)):h('div',{class:'sheet empty'},'No hay próximas actividades registradas.'))
+  ];
 }
 function viewMisiones(){
   const all=[...future(),...past()];
@@ -1766,7 +1830,7 @@ function discordImportModal(){
 }
 
 /* ---------- shell ---------- */
-const VIEWS={inicio:['Inicio',viewHome],personal:['Personal',viewRoster],medallas:['Medallas',viewMedallas],unidades:['Unidades',viewUnidades],grados:['Grados',viewGrados],cursos:['Cursos',viewCursos],misiones:['Misiones',viewMisiones]};
+const VIEWS={inicio:['Inicio',viewHome],personal:['Personal',viewRoster],calendario:['Calendario',viewCalendar],medallas:['Medallas',viewMedallas],unidades:['Unidades',viewUnidades],grados:['Grados',viewGrados],cursos:['Cursos',viewCursos],misiones:['Misiones',viewMisiones]};
 function route(){const k=(location.hash||'').replace('#','');return VIEWS[k]?k:'inicio'}
 function render(){
   const root=$('app'),k=route(),s=S.settings;
