@@ -11,7 +11,8 @@
       ".gitignore",
       ".nojekyll",
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "storage.rules"
     ]
   },
   "storage": {
