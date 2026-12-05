@@ -1,7 +1,20 @@
 {
-  "firestore": { "rules": "firestore.rules" },
+  "firestore": {
+    "rules": "firestore.rules"
+  },
   "hosting": {
     "public": ".",
-    "ignore": ["firebase.json", "firestore.rules", "README.md", ".gitignore", ".nojekyll", "**/.*", "**/node_modules/**"]
+    "ignore": [
+      "firebase.json",
+      "firestore.rules",
+      "README.md",
+      ".gitignore",
+      ".nojekyll",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  },
+  "storage": {
+    "rules": "storage.rules"
   }
 }
