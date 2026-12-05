@@ -1448,7 +1448,9 @@ function academyEnsureMembers(){
  return docData;
 }
 function academyInstructorMembers(){
- return (S.miembros||[]).filter(m=>m.estado==='Activo'&&m.discordId&&Object.keys(m.esp||{}).some(name=>academyNorm(name)==='curso instructor'));
+ const instructorCourse=(S.cursos||[]).find(c=>c.categoria==='Especializado'&&academyNorm(c.nombre)==='curso instructor');
+ if(!instructorCourse)return [];
+ return (S.miembros||[]).filter(m=>m.estado==='Activo'&&m.discordId&&m.esp&&m.esp[instructorCourse.nombre]!==undefined);
 }
 function academyCanInstruct(){
  return !!(academyInstructor&&academyInstructorMembers().some(m=>String(m.id)===String(academyInstructor.id)));
