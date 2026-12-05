@@ -1582,11 +1582,18 @@ function viewDocs(){
   const go=async()=>{
    if(busy)return;busy=true;msg.textContent='';
    try{
+    const lockKey='academy_pin_attempts',lock=JSON.parse(sessionStorage.getItem(lockKey)||'{"count":0,"until":0}');
+    if(Date.now()<lock.until){msg.textContent='Demasiados intentos. Espera '+Math.ceil((lock.until-Date.now())/1000)+' segundos.';return}
+    if(!/^\\d{4}$/.test(p.value)){msg.textContent='Introduce exactamente cuatro dígitos.';return}
     if(!(window.crypto&&crypto.subtle)){msg.textContent='Este navegador no permite abrir la sección.';return}
     if(!S.docs||!S.docs.s||!S.docs.i||!S.docs.c){msg.textContent='La Academia aún no está configurada. Un administrador debe crearla con el botón «Crear Academia».';return}
-    const d=await decDoc(S.docs,p.value);docKey=p.value;docData=academyEnsure(d);academyOpenLesson=null;paper('flip');render();
-   }catch(e){await new Promise(r=>setTimeout(r,700));msg.textContent='Clave incorrecta.'}
-   finally{busy=false}
+    const d=await decDoc(S.docs,p.value);sessionStorage.removeItem(lockKey);docKey=p.value;docData=academyEnsure(d);academyOpenLesson=null;paper('flip');render();
+   }catch(e){
+    const lockKey='academy_pin_attempts',lock=JSON.parse(sessionStorage.getItem(lockKey)||'{"count":0,"until":0}');lock.count++;
+    if(lock.count>=5){lock.count=0;lock.until=Date.now()+60000;msg.textContent='Demasiados intentos. Espera 60 segundos antes de volver a intentarlo.'}
+    else msg.textContent='Código incorrecto. Intentos restantes: '+(5-lock.count)+'.';
+    sessionStorage.setItem(lockKey,JSON.stringify(lock));
+   }finally{busy=false}
   };
   p.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
   const lock=h('div',{class:'sheet clip kraft lock'},
