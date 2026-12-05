@@ -1766,7 +1766,7 @@ function discordImportModal(){
 }
 
 /* ---------- shell ---------- */
-const VIEWS={inicio:['Inicio',viewHome],personal:['Personal',viewRoster],medallas:['Medallas',viewMedallas],unidades:['Unidades',viewUnidades],grados:['Grados',viewGrados],cursos:['Cursos',viewCursos],misiones:['Misiones',viewMisiones],docs:['Academia',viewDocs]};
+const VIEWS={inicio:['Inicio',viewHome],personal:['Personal',viewRoster],medallas:['Medallas',viewMedallas],unidades:['Unidades',viewUnidades],grados:['Grados',viewGrados],cursos:['Cursos',viewCursos],misiones:['Misiones',viewMisiones]};
 function route(){const k=(location.hash||'').replace('#','');return VIEWS[k]?k:'inicio'}
 function render(){
   const root=$('app'),k=route(),s=S.settings;
