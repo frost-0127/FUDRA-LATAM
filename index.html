@@ -1453,7 +1453,7 @@ function academyEditEvaluation(item){
   f.text('nombre','Nombre de la evaluación',cur.nombre),
   f.sel('cursoId','Curso asociado',[['','Sin curso asociado'],...(docData.cursos||[]).map(c=>[c.id,c.nombre])],cur.cursoId||''),
   f.area('instrucciones','Instrucciones para el instructor',cur.instrucciones||''),
-  f.area('criterios','Criterios (uno por línea)',cur.criterios||'')
+  f.area('criterios','Criterios (uno por línea)',Array.isArray(cur.criterios)?cur.criterios.join('\n'):(cur.criterios||''))
  ],v=>{
   if(!v.nombre){toast('Escribe el nombre de la evaluación.');return false}
   const next={...docData,evaluaciones:[...(docData.evaluaciones||[])]};
@@ -1498,6 +1498,7 @@ function academyRecordEvaluation(item){
  ov.append(body);document.body.append(ov);search.focus();draw();
 }
 function academyEvaluationPanel(d){
+ if(!admin)return h('section',{class:'sheet academy-panel'},h('h3',null,'Acceso restringido'),h('p',null,'Las evaluaciones y sus resultados son visibles únicamente para instructores y administradores.'));
  academyEnsureMembers();
  const defs=d.evaluaciones||[],records=[...(d.resultados||[])].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
  const config=defs.map(item=>{
