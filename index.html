@@ -1438,13 +1438,25 @@ function viewMisiones(){
 
 let academyOpenLesson=null;
 let academySection='cursos';
+let academyInstructor=null;
 function academyNorm(value){
- return String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase().trim();
+ return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().trim();
 }
 function academyEnsureMembers(){
  if(!Array.isArray(docData.evaluaciones))docData.evaluaciones=[];
  if(!Array.isArray(docData.resultados))docData.resultados=[];
  return docData;
+}
+function academyInstructorMembers(){
+ return (S.miembros||[]).filter(m=>m.estado==='Activo'&&m.discordId&&Object.keys(m.esp||{}).some(name=>academyNorm(name)==='curso instructor'));
+}
+function academyCanInstruct(){
+ return !!(academyInstructor&&academyInstructorMembers().some(m=>String(m.id)===String(academyInstructor.id)));
+}
+function academyInstructorGate(){
+ const eligible=academyInstructorMembers();
+ const select=h('select',null,h('option',{value:''},'Selecciona tu expediente'),...eligible.map(m=>h('option',{value:m.id},m.nick+' · '+(((S.rangos||[])[m.rango]||{}).fudra||{}).c||'Sin rango')));
+ return h('section',{class:'sheet academy-panel'},h('h3',null,'Identificación de instructor'),h('p',null,'Introduce el código compartido de Academia y selecciona tu expediente activo con el CURSO INSTRUCTOR aprobado.'),eligible.length?select:h('p',{class:'hint'},'No hay integrantes activos con el CURSO INSTRUCTOR aprobado.'),h('button',{class:'btn primary',disabled:!eligible.length,onclick:()=>{const m=eligible.find(x=>String(x.id)===select.value);if(!m){toast('Selecciona tu expediente.');return}academyInstructor={id:m.id,nick:m.nick,discordId:String(m.discordId)};render()}},'Continuar como instructor'));
 }
 function academyEditEvaluation(item){
  if(!admin)return;
@@ -1457,15 +1469,19 @@ function academyEditEvaluation(item){
  ],v=>{
   if(!v.nombre){toast('Escribe el nombre de la evaluación.');return false}
   const next={...docData,evaluaciones:[...(docData.evaluaciones||[])]};
-  const saved={...cur,...v,criterios:v.criterios.split('\\n').map(x=>x.trim()).filter(Boolean)};
+  const saved={...cur,...v,criterios:v.criterios.split('\n').map(x=>x.trim()).filter(Boolean)};
   if(fresh)next.evaluaciones.push(saved);
   else next.evaluaciones=next.evaluaciones.map(x=>x.id===cur.id?saved:x);
   academySave(next,'Evaluación guardada');
  },fresh?null:()=>{if(!confirm('¿Eliminar esta evaluación? El historial ya registrado se conservará.'))return;academySave({...docData,evaluaciones:(docData.evaluaciones||[]).filter(x=>x.id!==cur.id)},'Evaluación eliminada; el historial se conserva')});
 }
 function academyRecordEvaluation(item){
- if(!admin)return;
+ if(!admin&&!academyCanInstruct())return;
  const members=(S.miembros||[]).filter(m=>m.estado==='Activo'&&m.discordId);
+ const instructors=academyInstructorMembers();
+ let selectedInstructor=admin?null:academyInstructor;
+ const instructorSelect=h('select',null,h('option',{value:''},'Selecciona instructor responsable'),...instructors.map(m=>h('option',{value:m.id},m.nick)));
+ if(selectedInstructor)instructorSelect.value=selectedInstructor.id;
  const ov=h('div',{class:'overlay'});
  const body=h('div',{class:'modal'});
  const close=()=>ov.remove();
@@ -1489,21 +1505,23 @@ function academyRecordEvaluation(item){
  const outcome=h('select',null,h('option',{value:'APROBADO'},'APROBADO'),h('option',{value:'REPROBADO'},'REPROBADO'));
  const notes=h('textarea',{placeholder:'Observaciones del instructor (opcional)',rows:3});
  form.append(h('div',{class:'fld'},h('label',null,'Resultado y detalle por criterio'),resultText),h('div',{class:'fld'},h('label',null,'Dictamen'),outcome),h('div',{class:'fld'},h('label',null,'Observaciones'),notes));
- body.append(h('header',null,h('h3',null,'Registrar evaluación · '+item.nombre),h('button',{class:'x',onclick:close},'✕')),h('div',{class:'mb'},h('p',{class:'hint'},'Solo se muestran integrantes Activos con Discord ID. Los registros anteriores se conservan aunque el integrante cambie de estado.'),h('div',{class:'fld'},h('label',null,'Buscar integrante'),search),results,chosen,form),h('footer',null,h('button',{class:'btn ghost',onclick:close},'Cancelar'),h('button',{class:'btn primary',onclick:()=>{
+ body.append(h('header',null,h('h3',null,'Registrar evaluación · '+item.nombre),h('button',{class:'x',onclick:close},'✕')),h('div',{class:'mb'},h('p',{class:'hint'},'Solo se muestran integrantes Activos con Discord ID. Los registros anteriores se conservan aunque el integrante cambie de estado.'),h('div',{class:'fld'},h('label',null,'Instructor responsable'),instructorSelect),h('div',{class:'fld'},h('label',null,'Buscar integrante'),search),results,chosen,form),h('footer',null,h('button',{class:'btn ghost',onclick:close},'Cancelar'),h('button',{class:'btn primary',onclick:()=>{
   if(!selected){toast('Selecciona un integrante.');return}
+  selectedInstructor=admin?instructors.find(m=>String(m.id)===instructorSelect.value):academyInstructor;
+  if(!selectedInstructor||!instructors.some(m=>String(m.id)===String(selectedInstructor.id))){toast('Selecciona un instructor activo con CURSO INSTRUCTOR aprobado.');return}
   const rank=(S.rangos||[])[selected.rango];const course=(docData.cursos||[]).find(c=>c.id===item.cursoId);
-  const record={id:uid('ar'),evaluationId:item.id,evaluationName:item.nombre,courseId:item.cursoId||'',courseName:course?course.nombre:'',memberId:selected.id||'',discordId:String(selected.discordId),memberName:selected.nick,rank:rank&&rank.fudra?rank.fudra.c+' · '+tcase(rank.fudra.n):'',resultado:outcome.value,detalle:resultText.value.trim(),observaciones:notes.value.trim(),fecha:new Date().toISOString(),instructor:(typeof fbUser!=='undefined'&&fbUser&&fbUser.email)||'Instructor'};
+  const record={id:uid('ar'),evaluationId:item.id,evaluationName:item.nombre,courseId:item.cursoId||'',courseName:course?course.nombre:'',memberId:selected.id||'',discordId:String(selected.discordId),memberName:selected.nick,rank:rank&&rank.fudra?rank.fudra.c+' · '+tcase(rank.fudra.n):'',resultado:outcome.value,detalle:resultText.value.trim(),observaciones:notes.value.trim(),fecha:new Date().toISOString(),instructor:selectedInstructor.nick,instructorMemberId:selectedInstructor.id,instructorDiscordId:String(selectedInstructor.discordId)};
   academySave({...docData,resultados:[...(docData.resultados||[]),record]},'Resultado registrado en el historial');close();
  }},'Guardar resultado')));
  ov.append(body);document.body.append(ov);search.focus();draw();
 }
 function academyEvaluationPanel(d){
- if(!admin)return h('section',{class:'sheet academy-panel'},h('h3',null,'Acceso restringido'),h('p',null,'Las evaluaciones y sus resultados son visibles únicamente para instructores y administradores.'));
+ if(!admin&&!academyCanInstruct())return academyInstructorGate();
  academyEnsureMembers();
  const defs=d.evaluaciones||[],records=[...(d.resultados||[])].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
  const config=defs.map(item=>{
   const course=(d.cursos||[]).find(c=>c.id===item.cursoId);
-  return h('article',{class:'sheet academy-course'},h('div',{class:'academy-course-head'},h('div',null,h('span',{class:'tsecret'},course?course.nombre:'Evaluación independiente'),h('h3',null,item.nombre),h('p',null,item.instrucciones||'Sin instrucciones para el instructor.'),h('p',{class:'hint'},(item.criterios||[]).length+' criterios configurados')),admin?h('div',{class:'acts'},h('button',{class:'btn small primary',onclick:()=>academyRecordEvaluation(item)},'Evaluar integrante'),editBtn(()=>academyEditEvaluation(item))):null));
+  return h('article',{class:'sheet academy-course'},h('div',{class:'academy-course-head'},h('div',null,h('span',{class:'tsecret'},course?course.nombre:'Evaluación independiente'),h('h3',null,item.nombre),h('p',null,item.instrucciones||'Sin instrucciones para el instructor.'),h('p',{class:'hint'},(item.criterios||[]).length+' criterios configurados')),(admin||academyCanInstruct())?h('div',{class:'acts'},h('button',{class:'btn small primary',onclick:()=>academyRecordEvaluation(item)},'Evaluar integrante'),admin?editBtn(()=>academyEditEvaluation(item)):null):null));
  });
  const rows=records.map(r=>h('article',{class:'sheet academy-lesson'},h('div',{class:'academy-lesson-main'},h('div',null,h('h4',null,r.memberName||'Integrante'),h('p',{class:'muted'},(r.rank||'Sin rango')+' · '+(r.evaluationName||'Evaluación')+' · '+(r.fecha?new Date(r.fecha).toLocaleString():'Fecha no disponible')),h('p',null,(r.resultado||'')+' · '+(r.detalle||''),r.observaciones?h('span',{class:'muted'},' · '+r.observaciones):null))));
  return h('section',{class:'academy-panel'},h('div',{class:'academy-course-head'},h('div',null,h('span',{class:'tsecret'},'SOLO INSTRUCTORES / ADMINISTRACIÓN'),h('h3',null,'Evaluaciones'),h('p',null,'Configura pruebas distintas por curso y registra el dictamen del instructor. Los alumnos no tienen acceso a este módulo.')),admin?h('button',{class:'btn primary',onclick:()=>academyEditEvaluation(null)},'+ Nueva evaluación'):null),
@@ -1557,7 +1575,7 @@ function academyEditLesson(course,lesson){
 function viewDocs(){
  const head=secHead('Academia FUDRA','Centro de formación · Instructores y Estado Mayor',null);
  if(!docData){
-  const p=h('input',{type:'password',id:'dk',autocomplete:'current-password','aria-label':'Clave de acceso'});
+  const p=h('input',{type:'password',id:'dk',autocomplete:'current-password','aria-label':'Código de cuatro dígitos',inputmode:'numeric',maxlength:4,pattern:'[0-9]{4}'});
   const msg=h('div',{class:'meta',style:'color:var(--bad);min-height:18px',role:'alert'});let busy=false;
   const go=async()=>{
    if(busy)return;busy=true;msg.textContent='';
@@ -1571,14 +1589,14 @@ function viewDocs(){
   p.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
   const lock=h('div',{class:'sheet clip kraft lock'},
    h('span',{class:'stampbox'},'Acceso restringido'),h('h3',null,'Academia FUDRA'),
-   h('p',null,'Portal interno de cursos, manuales y lecciones de formación. Introduce la clave de acceso para consultar el material.'),
-   h('div',{class:'fld'},h('label',{for:'dk'},'Clave de acceso'),p),msg,
+   h('p',null,'Portal interno de cursos y lecciones. Los instructores acceden con el código de cuatro dígitos compartido por administración.'),
+   h('div',{class:'fld'},h('label',{for:'dk'},'Código de cuatro dígitos'),p),msg,
    h('div',{class:'acts'},h('button',{class:'btn primary',onclick:go},'Entrar a la Academia'),admin?h('button',{class:'btn',onclick:()=>editDocs(true)},'Crear Academia'):null));
   return [head,h('div',{class:'lockwrap'},lock)];
  }
  const d=docData=academyEnsure(docData);
  const top=h('div',{class:'sheet clip docs academy-hero'},h('span',{class:'tsecret'},'FORMACIÓN INTERNA'),h('h3',null,d.titulo||'Academia FUDRA'),h('p',{style:'white-space:pre-line;margin:10px 0 0'},d.intro||'Cursos y material formativo de FUDRA.'));
- const toolbar=h('div',{class:'acts academy-toolbar'},h('span',{class:'muted'},(d.cursos||[]).length+' cursos disponibles'),admin?h('button',{class:'btn primary',onclick:()=>academyEditCourse(null)},'+ Nuevo curso'):null,admin?h('button',{class:'btn',onclick:()=>editDocs(false)},'Editar portada'):null,admin?h('button',{class:'btn',onclick:()=>editDocs('password')},'Cambiar clave'):null,h('button',{class:'btn',onclick:()=>{docKey=null;docData=null;academyOpenLesson=null;academySection='cursos';paper('flip');render()}},'Cerrar sesión'));
+ const toolbar=h('div',{class:'acts academy-toolbar'},h('span',{class:'muted'},(d.cursos||[]).length+' cursos disponibles'),admin?h('button',{class:'btn primary',onclick:()=>academyEditCourse(null)},'+ Nuevo curso'):null,admin?h('button',{class:'btn',onclick:()=>editDocs(false)},'Editar portada'):null,admin?h('button',{class:'btn',onclick:()=>editDocs('password')},'Cambiar clave'):null,h('button',{class:'btn',onclick:()=>{docKey=null;docData=null;academyInstructor=null;academyOpenLesson=null;academySection='cursos';paper('flip');render()}},'Cerrar sesión'));
  const sections=[['cursos','Cursos'],['biblioteca','Biblioteca'],['evaluaciones','Evaluaciones'],['asistencia','Asistencia'],['historial','Historial']];
  const nav=h('nav',{class:'academy-nav','aria-label':'Secciones de Academia'},...sections.map(([id,label])=>h('button',{class:'btn small'+(academySection===id?' active':''),type:'button','aria-current':academySection===id?'page':null,onclick:()=>{academySection=id;academyOpenLesson=null;render()}},label)));
  const sectionInfo={
@@ -1628,10 +1646,10 @@ function editDocs(mode){
  const d=reset?{titulo:'Academia FUDRA',intro:'Bienvenido a la Academia FUDRA. Aquí encontrarás cursos, manuales y lecciones de formación interna.',cursos:[]}:academyEnsure(docData||{});
  editor(reset?'Configurar Academia FUDRA':changePass?'Cambiar clave de acceso':'Editar portada de la Academia',f=>[
   ...(!changePass?[f.text('titulo','Nombre de la sección',d.titulo||'Academia FUDRA'),f.area('intro','Presentación',d.intro||'')]:[]),
-  f.text('clave',reset?'Clave de acceso (exactamente 4 caracteres)':'Nueva clave (exactamente 4 caracteres)','','password')
+  f.text('clave',reset?'Código de instructores (4 dígitos)':'Nuevo código de instructores (4 dígitos)','','password')
  ],v=>{
   const key=v.clave||(reset?'':docKey);
-  if((reset||changePass)&&(!key||key.length!==4)){toast('La clave debe tener exactamente 4 caracteres.');return false}
+  if((reset||changePass)&&(!/^\\d{4}$/.test(key))){toast('El código debe contener exactamente cuatro dígitos.');return false}
   if(!key){toast('No hay una clave activa. Configura la Academia de nuevo.');return false}
   const obj=changePass?d:{...d,titulo:v.titulo||'Academia FUDRA',intro:v.intro||''};
   encDoc(obj,key).then(pack=>mutate(()=>{S.docs=pack;docKey=key;docData=obj},reset?'Academia creada y cifrada (falta publicar)':changePass?'Clave actualizada (falta publicar)':'Portada actualizada (falta publicar)')).catch(()=>toast('No se pudo cifrar la Academia.'));
