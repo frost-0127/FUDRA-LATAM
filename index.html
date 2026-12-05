@@ -1584,7 +1584,7 @@ function viewDocs(){
    try{
     const lockKey='academy_pin_attempts',lock=JSON.parse(sessionStorage.getItem(lockKey)||'{"count":0,"until":0}');
     if(Date.now()<lock.until){msg.textContent='Demasiados intentos. Espera '+Math.ceil((lock.until-Date.now())/1000)+' segundos.';return}
-    if(!/^\\d{4}$/.test(p.value)){msg.textContent='Introduce exactamente cuatro dígitos.';return}
+    if(!/^\d{4}$/.test(p.value)){msg.textContent='Introduce exactamente cuatro dígitos.';return}
     if(!(window.crypto&&crypto.subtle)){msg.textContent='Este navegador no permite abrir la sección.';return}
     if(!S.docs||!S.docs.s||!S.docs.i||!S.docs.c){msg.textContent='La Academia aún no está configurada. Un administrador debe crearla con el botón «Crear Academia».';return}
     const d=await decDoc(S.docs,p.value);sessionStorage.removeItem(lockKey);docKey=p.value;docData=academyEnsure(d);academyOpenLesson=null;paper('flip');render();
