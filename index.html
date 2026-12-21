@@ -949,7 +949,8 @@ const uid=p=>p+Math.random().toString(36).slice(2,8);
 function rankInfo(m){const r=S.rangos[m.rango]||S.rangos[S.rangos.length-1]; return {code:r.fudra.c,name:tcase(r.fudra.n),r}}
 function misiones(m){return (m.misionesBase||0)+S.misiones.filter(x=>x.asistentes.includes(m.id)&&pd(x.fecha)<=TODAY).length}
 function dias(m){return m.estado==='Activo'&&m.ingreso?(m.diasBase||0)+Math.max(0,dbetween(pd(m.ingreso),TODAY)):(m.diasBase||0)}
-const activos=()=>S.miembros.filter(m=>m.estado==='Activo');
+const estaDeBaja=m=>!!m.baja;
+const activos=()=>S.miembros.filter(m=>m.estado==='Activo'&&!estaDeBaja(m));
 const past=()=>S.misiones.filter(x=>pd(x.fecha)<=TODAY).sort((a,b)=>b.fecha.localeCompare(a.fecha));
 const future=()=>S.misiones.filter(x=>pd(x.fecha)>TODAY).sort((a,b)=>a.fecha.localeCompare(b.fecha));
 const byId=id=>S.miembros.find(m=>m.id===id);
@@ -1357,7 +1358,9 @@ function viewMedallas(){
 }
 function viewRoster(){
   let list=[...S.miembros];
-  if(filt.estado)list=list.filter(m=>m.estado===filt.estado);
+  if(filt.estado==='__baja')list=list.filter(estaDeBaja);
+  else if(filt.estado)list=list.filter(m=>m.estado===filt.estado&&!estaDeBaja(m));
+  else list=list.filter(m=>!estaDeBaja(m));
     if(filt.q)list=list.filter(m=>m.nick.toLowerCase().includes(filt.q.toLowerCase()));
   list.sort((a,b)=>a.rango-b.rango||(a.ingreso||'').localeCompare(b.ingreso||'')||a.nick.localeCompare(b.nick));
   if(!list.some(m=>m.id===selId))selId=list[0]?list[0].id:null;
@@ -1366,10 +1369,10 @@ function viewRoster(){
   const q=h('input',{type:'search',placeholder:'Buscar por nick','aria-label':'Buscar por nick',oninput:e=>{filt.q=e.target.value;const pos=e.target.selectionStart;render();const n=document.querySelector('input[type=search]');n&&(n.focus(),n.setSelectionRange(pos,pos))}});
   q.value=filt.q;
   const plist=h('div',{class:'sheet clip plist'},h('h3',null,'Perfiles del personal'),
-    h('div',{class:'tools'},seg('estado',[['Activo','Activos'],['Reserva','Reserva'],['','Todos']]),q),
-    list.length?h('div',{class:'pl'},list.map(x=>h('button',{class:x.id===selId?'on':null,onclick:()=>{selId=x.id;paper('soft');render();if(window.matchMedia('(max-width:860px)').matches){const f=document.querySelector('.file');f&&f.scrollIntoView({block:'start'})}}},x.nick))):h('div',{class:'empty'},S.miembros.length?'Sin coincidencias.':'Sin integrantes.'),
+    h('div',{class:'tools'},seg('estado',[['Activo','Activos'],['Reserva','Reserva'],['','Todos'],['__baja','Bajas']]),q),
+    list.length?h('div',{class:'pl'},list.map(x=>h('button',{class:x.id===selId?'on':null,onclick:()=>{selId=x.id;paper('soft');render();if(window.matchMedia('(max-width:860px)').matches){const f=document.querySelector('.file');f&&f.scrollIntoView({block:'start'})}}},x.nick+(estaDeBaja(x)?' · BAJA':'')))):h('div',{class:'empty'},S.miembros.length?'Sin coincidencias.':'Sin integrantes.'),
     h('p',{class:'hint'},'Haz clic en un perfil para ver su ficha oficial.'));
-  return [secHead('Personal',activos().length+' activos · '+S.miembros.length+' en el registro',addBtn('Integrante',()=>editMember())),
+  return [secHead('Personal',activos().length+' activos · '+S.miembros.filter(estaDeBaja).length+' bajas · '+S.miembros.length+' en el registro',addBtn('Integrante',()=>editMember())),
     h('div',{class:'dosgrid'},plist,m?fileSheet(m):h('div',{class:'sheet empty'},S.miembros.length?'Selecciona un perfil.':'Aún no hay integrantes registrados. Un administrador puede agregarlos desde el modo administrador.'))];
 }
 function meritPoints(m){return S.cursos.reduce((sum,c)=>sum+(m.esp&&m.esp[c.nombre]!==undefined?(+c.merito||0):0),0)}
@@ -1391,7 +1394,7 @@ function fileSheet(m){
         h('div',{class:'photo'+(admin?' editable':''),onclick:admin?()=>pickPhoto(m):null,title:admin?'Subir o cambiar foto':null},
           m.foto?h('img',{class:'av',src:m.foto,alt:'Foto de '+m.nick}):h('div',{class:'ph',role:'img','aria-label':'Sin foto'}),
           h('span',{class:'rk'},ri.code)),
-        h('span',{class:'stampbox '+(m.estado==='Activo'?'':'off')},m.estado),
+        h('span',{class:'stampbox '+(m.estado==='Activo'&&!estaDeBaja(m)?'':'off')},estaDeBaja(m)?'Baja':m.estado),
         admin?h('div',{class:'pbtns'},h('button',{class:'btn small',onclick:()=>pickPhoto(m)},m.foto?'Cambiar foto':'Subir foto'),m.foto?h('button',{class:'btn small',onclick:()=>mutate(()=>{delete m.foto},'Foto quitada (falta publicar)')},'Quitar foto'):null):null),
       h('table',{class:'dt'},h('tbody',null,row('Nick',m.nick),row('Apodo de piloto',pilotCallsign(m)||'—'),row('Grado',ri.name),row('Unidades',memberUnits(m).map(id=>(S.unidades||[]).find(u=>u.id===id)?.nombre||'').filter(Boolean).join(' / ')||'Sin asignar'),row('Fecha de ingreso',fmt(m.ingreso,true)),row('País',m.pais||'—'),row('Permanencia',(di||0)+' días'),row('Misiones oficiales',mis)))),
     h('div',{class:'fsec'},h('h5',null,'Medallas y condecoraciones · '+(m.medallas||[]).length),h('div',{class:'medal-list'},(m.medallas||[]).map(a=>admin?h('div',{class:'medal-award-row'},medallion(a),delBtn(()=>removeAward(m,a))):medallion(a))),admin?h('button',{class:'btn small primary',onclick:()=>awardMedal(m)},'Otorgar medalla'):null),
@@ -1407,7 +1410,7 @@ function fileSheet(m){
       admin&&promoDue(m,nx)?h('button',{class:'btn small primary',style:'margin-top:12px',onclick:()=>promote(m)},'Ascender a '+tcase(nx.fudra.n)):null,
       nx.meritoReq>0?h('p',{class:'hint'},'Mérito requerido: '+nx.meritoReq+' puntos.'):null):null,
     ms.length?h('div',{class:'fsec'},h('h5',null,'Últimas misiones'),ms.map(x=>h('div',{class:'ml'},h('span',null,x.nombre),h('span',null,fmt(x.fecha))))):null,
-    admin?h('div',{class:'fsec'},h('button',{class:'btn small primary',onclick:()=>editMember(m)},'Editar ficha')):null);
+    admin?h('div',{class:'fsec'},h('div',{class:'acts'},h('button',{class:'btn small primary',onclick:()=>editMember(m)},'Editar ficha'),h('button',{class:'btn small '+(estaDeBaja(m)?'primary':'danger'),onclick:()=>{if(estaDeBaja(m)){mutate(()=>{m.baja=false;delete m.bajaFecha},m.nick+' reactivado (falta publicar)')}else if(confirm('¿Dar de baja a '+m.nick+'? Su ficha e historial se conservarán.')){mutate(()=>{m.baja=true;m.bajaFecha=new Date().toISOString().slice(0,10)},m.nick+' dado de baja (falta publicar)')}}},estaDeBaja(m)?'Reactivar integrante':'Dar de baja'))):null);
 }
 
 function viewGrados(){
